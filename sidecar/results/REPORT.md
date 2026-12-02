@@ -37,6 +37,8 @@ review's tail summary, which buys a ~2× constant factor.
 | 7. Weights-change path | open | — |
 | 8. Channel-wise decay (GDN-2) | open | — |
 | Tail summary for flat heads (review) | **CLOSED** | Real-data read error ~2× lower at every K; fixed-size all-slot means match the oracle tail; end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix (§7, §10) |
+| 5. Rebuild error vs length (fp32 vs fp64) | **CLOSED** | Slot-form rebuild error grows ~linearly in fp32 (6.7e-06 at 1K → 5.2e-04 at 64K; ~8e-03 extrapolated at 1M) but stays at machine epsilon in fp64. Live-S drift is sub-linear and tiny (1.6e-06 at 64K); read error flat ~2e-07. **Hold S in fp32, rebuild from the log in fp64** (§12) |
+| 6. α on one continuous thread | **CLOSED** | With the actual clock (mean log α), 57/64 heads are fully collectable at 64K and none uncollectable — the continuous thread is kinder than cold-start chunks suggested. 25 high-mean heads never flush; fast heads flush on up to 93% of tokens (§13) |
 
 ## What the sidecar must carry (beyond the note)
 
@@ -85,10 +87,30 @@ exact at O(d_k·d_v) regardless of thread length.
   α=0.9994 a slot's weight falls below 1e-3 after ~11.5K tokens, so ~80% of a
   64K log is collectable. Only 3 of 64 heads (L0h5, L1h4, L1h5) can collect
   nothing within 64K (§2, review-verified).
+- **Superseded by §13 (continuous thread, actual clock)**: 57/64 heads fully
+  collectable at 64K, 7 partial (8.6–80%), none uncollectable. Mean log α, not
+  mean α, is the right per-head statistic.
 - Error accumulation is a risk only for the 5 steady retainers (mean α≥0.99,
   min α≥0.9, all in layers 0–2); the 14 flush heads clear their own errors (§2).
+  §12 measured the risk directly: live-S drift is 1.6e-06 at 64K in fp32 —
+  theoretical at this scale.
 - Per-head summaries should record mean log α and flush counts, not the
-  arithmetic mean of α.
+  arithmetic mean of α (§13 confirms: flush rates span 0% to 93% of tokens).
+
+## Numerical precision (queue #5 answer)
+
+Three error sources behave differently with thread length (§12):
+
+| Source | 1K tokens | 64K tokens | Growth |
+|---|---|---|---|
+| Slot-form rebuild, fp32 | 6.7e-06 | 5.2e-04 | ~linear (~8e-06/1K) |
+| Slot-form rebuild, fp64 | 9.0e-15 | 7.9e-13 | machine epsilon |
+| Live-S drift fp32-vs-fp64 | 6.0e-07 | 1.6e-06 | sub-linear, tiny |
+| Read error (S·q) | 2.0e-07 | 2.2e-07 | flat |
+
+**Rule: hold the live S in fp32; do rebuilds from the slot log (restore,
+collection validation, weights-change replay) in fp64.** They are offline
+operations, and fp64 keeps them exact at any length.
 
 ## Experiment index
 
@@ -105,6 +127,8 @@ exact at O(d_k·d_v) regardless of thread length.
 | 9 | p_D vs thread length to 64K | exp9_mass_vs_length.py | exp9_mass_vs_length.json |
 | 10 | Tail summary, end-to-end logits | exp10_tail_endtoend.py | exp10_tail_endtoend.json |
 | 11 | Acceptance at 8K/32K (chunk protocol) | exp11_acceptance_long.py | exp11_acceptance_*.json |
+| 12 | Rebuild error vs length, fp32/fp64 | exp12_rebuild_vs_length.py | exp12_rebuild_vs_length.json |
+| 13 | α on one continuous 64K thread | exp13_alpha_continuous.py | exp13_alpha_continuous.json |
 | — | Review claim verification | verify_review_claims.py | (console) |
 
 ## Known caveats
@@ -112,7 +136,7 @@ exact at O(d_k·d_v) regardless of thread length.
 - One model size (275M), one corpus (wikitext validation), synthetic gates in the
   note's original checks. Error figures from real weights are flagged as such.
 - Exp2 measured eight cold-start 1,024-token chunks, not one continuous thread
-  (queue #6 will redo it with carried state).
+  — superseded by §13 (continuous 64K thread, mean log α + flush counts).
 - Exp5's probe design cannot separate a position code from topic drift; only the
   contiguity curve is load-bearing (queue #7 will repair the probe).
 - Exp6's needles are single distinctive sentences — the easy case for an exact
@@ -122,10 +146,9 @@ exact at O(d_k·d_v) regardless of thread length.
 
 ## Next (design-note queue)
 
-4. Acceptance at 8K/32K — **DONE** (exp11, chunk-commit protocol; exact path
-   passes at kernel noise at both lengths; top-K drift confirms adaptive-K need)
-5. Rebuild error vs thread length (does S need fp64?)
-6. α on one continuous thread (mean log α + flush counts)
+4. Acceptance at 8K/32K — **DONE** (§11)
+5. Rebuild error vs thread length — **DONE** (§12): S in fp32, rebuilds in fp64
+6. α on one continuous thread — **DONE** (§13)
 7. Position probe, repaired (cross-text rank correlation, many texts)
 8. Past-64K redesigned (needle distance × depth grid, no-needle control)
 9. Weights-change path (log replay vs trained reader)

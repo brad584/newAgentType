@@ -314,13 +314,15 @@ This closes the review's top-priority gap ("the acceptance test ran one pass").
 | # | Question | Status |
 |---|---|---|
 | 1 | Olmicro's exact gate form | **CLOSED** — a=b=β∈(0,2), α=exp(−exp(A_log)·softplus(a_proj+dt_bias)); conv1d + in-kernel L2norm + gated output norm are extra interface obligations |
-| 2 | Per-head α on real text | **CLOSED** — bimodal; collection and error budgets must be per-head |
+| 2 | Per-head α on real text | **CLOSED** — bimodal; collection and error budgets must be per-head. Exp13 (continuous 64K thread, mean log α + flush counts): 57/64 heads fully collectable, none uncollectable; 25 high-mean heads never flush |
 | 3 | Left-out mass vs K | **CLOSED (negative)** — flat heads leave 10–25% mass at K=256; small-K top reads unsafe. Exp9: at fixed K, p_D grows with thread length to 64K (K=512: median 0.10→0.23); K must scale, or use the per-read bound adaptively |
 | 4 | Whole model through sidecar | **CLOSED** — exact path passes at fp32 noise (top-1 = 1.000); top-K needs K≈512 at T=1024 for full agreement |
 | 4b | Latest-request-only use (save/restore between requests) | **CLOSED** — exp8: 8 requests, disk roundtrip between each, top-1 = 1.000, bitwise-exact state reload |
 | 5 | Position decodable from attention keys | **CLOSED (positive)** — R²≈0.92 in both attention layers, sequence-relative (no cross-text transfer); key similarity decays with \|Δt\| (contiguity). Retrieval by key inherits recency for free |
 | 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K |
 | — | Tail summary for flat heads (review proposal) | **CLOSED** — exp7: ~2x read-error reduction on real heads, fixed-size means match the oracle, needs fp64. Exp10: end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix; adaptive K via the per-read bound remains the mechanism |
+| — | Rebuild error vs thread length (queue #5) | **CLOSED** — exp12: fp32 rebuild error grows ~linearly (5.2e-04 at 64K, ~8e-03 extrapolated at 1M); live-S drift tiny (1.6e-06); read error flat. Hold S in fp32, rebuild from the log in fp64 |
+| — | α on one continuous thread (queue #6) | **CLOSED** — exp13: mean log α is the right statistic; 57/64 heads fully collectable at 64K, 7 partial, 0 uncollectable; flush rates 0%–93% |
 
 ## Exp 9 — Left-out mass vs thread length at fixed K (queue #3)
 
@@ -459,6 +461,74 @@ forwards (double-committing state). The 8K run used the earlier structure where
 the reference ran once up-front, which is why it passed. Fix: unpatch before
 each reference run. Lesson: when interleaving patched/unpatched forwards,
 restore modules around every comparison, not at the end.
+
+## Exp 12 — Rebuild error vs thread length in fp32 (queue #5)
+
+65,536 wikitext tokens, fp32 model, exact per-token stream captured from real
+weights (post-conv, L2-normalised keys), recurrence replayed in fp32 AND fp64
+(the fp64 run is the ground truth). Checkpoints every length doubling
+(`exp12_rebuild_vs_length.json`, run on asus).
+
+| Tokens | Rebuild err fp32 | Rebuild err fp64 | State drift fp32-vs-fp64 | Read err med/max |
+|---|---|---|---|---|
+| 1,024 | 6.7e-06 | 9.0e-15 | 6.0e-07 | 2.0e-07 / 1.4e-05 |
+| 4,096 | 2.9e-05 | 1.7e-14 | 8.5e-07 | 2.1e-07 / 1.2e-05 |
+| 16,384 | 1.8e-04 | 1.6e-13 | 1.3e-06 | 2.7e-07 / 3.1e-05 |
+| 65,536 | 5.2e-04 | 7.9e-13 | 1.6e-06 | 2.2e-07 / 1.2e-05 |
+
+Three separate error sources, three different behaviours:
+
+1. **Slot-form rebuild from the log (fp32): grows ~linearly** — 6.7e-06 at 1K to
+   5.2e-04 at 64K (~8e-06 per 1K tokens). This is cancellation in the 64K-term
+   correction sum. Extrapolated: ~8e-03 at 1M tokens. In fp64 the same rebuild
+   stays at machine epsilon (7.9e-13 at 64K) — the slot form itself is exact.
+2. **Live S drift (fp32 recurrence vs fp64 ground truth): sub-linear and tiny** —
+   6.0e-07 at 1K to 1.6e-06 at 64K. The running matrix does NOT accumulate
+   meaningful error, because decay keeps cancelling the old terms (the note's
+   "a head that forgets also forgets its errors").
+3. **Read error (S32·q vs S64·q): flat** at ~2e-07 median regardless of length.
+
+**Answer to the queue question**: the sidecar should hold the live S in **fp32**
+(drift 1.6e-06 at 64K is far below the model's own bf16 noise) but perform
+**rebuilds from the slot log in fp64** — they are offline operations (restore,
+collection validation, weights-change replay) and fp64 keeps them exact at any
+length. The exp11 growth of slotform-vs-replay (1e-3 → 6e-02, 8K→32K) was the
+same linear cancellation effect compounded by bf16 inputs.
+
+## Exp 13 — α on one continuous thread (queue #6)
+
+Fixes exp2's two caveats: state carried across chunks (one continuous 65,536-token
+thread, fp32, hybrid cache), and per-head statistics now include **mean log α**
+(the decay clock's true rate), **flush counts** (tokens with α<0.5 and α<0.1),
+and collectability computed from the actual accumulated clock
+(`exp13_alpha_continuous.json`).
+
+Headline numbers across all 64 GDN heads:
+
+| Measure | Result |
+|---|---|
+| Fully collectable at 64K (weight <1e-3 for ≥99.9% of log) | **57 / 64 heads** |
+| Partially collectable | 7 heads (8.6% – 80% of log) |
+| Uncollectable | **0 heads** |
+| High-mean (≥0.99) heads that never flush (≤10 flushes in 65,536 tokens) | 25 |
+| Fast heads' flush rates | up to 92.7% of tokens at α<0.5 (L0h2), 34.3% (L6h0) |
+
+- **The continuous thread is kinder than exp2's cold-start chunks suggested.**
+  Using the actual clock (mean log α × T), even the three heads exp2 flagged as
+  uncollectable (L0h5, L1h4, L1h5) collect 21%, 67% and 9% of a 64K log. The
+  arithmetic mean of α understated forgetting; mean log α is the right statistic,
+  exactly as the review argued.
+- **Flush behaviour splits the heads cleanly**: fast heads flush constantly
+  (L0h0: 89.4% of tokens below α=0.5 — they are near-stateless token mixers),
+  while the 25 high-mean heads essentially never flush (≤10 events in 64K). The
+  review's "hold, then flush" pattern applies to the middle band (e.g. L3h1/h2:
+  mean 0.99, ~9 flushes; L5h0: mean 0.9999, 1 flush).
+- **Error-accumulation risk is confined to the never-flush high-mean heads** —
+  but exp12 measured their live-state drift directly: 1.6e-06 at 64K in fp32.
+  The risk is theoretical at this scale; decay still cancels errors even when
+  α ≈ 1, because mean log α (not mean α) sets the rate.
+- Half-lives from mean log α span 0.5 tokens (L0h0) to 77K tokens (L1h5) —
+  one head (L1h5) has a half-life longer than the trained context.
 
 ## Workflow note (2026-12-02)
 
