@@ -1,0 +1,184 @@
+"""The layer-managed memory sidecar: engine implementing the design note's interface.
+
+One independent store per (layer, head). Stores are batched over heads for speed.
+
+Recurrent head (Gated DeltaNet), repo convention S in R^{dk x dv}:
+    write:  u_t = beta_t (v_t - alpha_t S_{t-1}^T k_t)
+            S_t = alpha_t S_{t-1} + k_t u_t^T
+            G_t = G_{t-1} + log alpha_t
+            append slot (k_t, u_t, G_t)
+    read:   o_t = S_t^T q_t          (exact; S is the materialised read index)
+
+    Slot form (design note, transposed):  S_t = sum_i exp(G_t - G_i) k_i u_i^T
+
+Attention head:
+    write:  append slot (k_t, v_t, tau_t)
+    read:   top-K by logit union hot tier (most recent W slots), softmax over that
+            set, sum values.  Also returns the left-out softmax mass p_D and the
+            note's bound  p_D <= (N-K) e^{s_(K)} / sum_{kept} e^{s_i}.
+
+Everything here is fp32; the model keeps the decisions (projections, gates, norms).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import torch
+
+
+@dataclass
+class RecurrentStore:
+    """Slot table + materialised matrix S for one GDN layer (batched over heads)."""
+
+    n_heads: int
+    dk: int
+    dv: int
+    device: torch.device
+    dtype: torch.dtype = torch.float32
+    S: torch.Tensor = field(init=False)          # (H, dk, dv) materialised read index
+    G: torch.Tensor = field(init=False)          # (H,) decay clock
+    slots_k: list = field(init=False, default_factory=list)   # per-token (H, dk)
+    slots_u: list = field(init=False, default_factory=list)   # per-token (H, dv)
+    slots_g: list = field(init=False, default_factory=list)   # per-token (H,)
+    n_tokens: int = field(init=False, default=0)
+
+    def __post_init__(self):
+        self.S = torch.zeros(self.n_heads, self.dk, self.dv, device=self.device, dtype=self.dtype)
+        self.G = torch.zeros(self.n_heads, device=self.device, dtype=self.dtype)
+
+    def write(self, k: torch.Tensor, v: torch.Tensor, alpha: torch.Tensor, beta: torch.Tensor):
+        """One token step. k (H, dk) l2-normalised, v (H, dv), alpha/beta (H,).
+
+        Forms the correction u against the decayed state, updates S and G, appends the slot.
+        """
+        self.S = self.S * alpha[:, None, None]
+        kv_mem = torch.einsum("hdv,hd->hv", self.S, k)      # S^T k after decay
+        u = beta[:, None] * (v - kv_mem)                    # correction
+        self.S = self.S + torch.einsum("hd,hv->hdv", k, u)
+        self.G = self.G + torch.log(alpha)
+        self.slots_k.append(k)
+        self.slots_u.append(u)
+        self.slots_g.append(self.G.clone())
+        self.n_tokens += 1
+
+    def read(self, q: torch.Tensor) -> torch.Tensor:
+        """Exact linear read: o = S^T q.  q (H, dk) -> o (H, dv)."""
+        return torch.einsum("hdv,hd->hv", self.S, q)
+
+    def rebuild_S_from_slots(self) -> torch.Tensor:
+        """S_rebuilt = sum_i exp(G - g_i) k_i u_i^T  (validates the slot form)."""
+        K = torch.stack(self.slots_k, dim=1)   # (H, T, dk)
+        U = torch.stack(self.slots_u, dim=1)   # (H, T, dv)
+        g = torch.stack(self.slots_g, dim=1)   # (H, T)
+        w = torch.exp(self.G[:, None] - g)     # (H, T)
+        return torch.einsum("ht,htd,htv->hdv", w, K, U)
+
+
+@dataclass
+class AttentionStore:
+    """Slot log + exact/top-K softmax read for one full-attention layer (batched over heads)."""
+
+    n_heads: int
+    dk: int
+    dv: int
+    device: torch.device
+    scaling: float
+    dtype: torch.dtype = torch.float32
+    K_slots: list = field(init=False, default_factory=list)   # per-token (H, dk)
+    V_slots: list = field(init=False, default_factory=list)   # per-token (H, dv)
+    n_tokens: int = field(init=False, default=0)
+
+    def __post_init__(self):
+        self.K_buf: torch.Tensor | None = None   # (H, T, dk) grown lazily
+        self.V_buf: torch.Tensor | None = None
+
+    def write(self, k: torch.Tensor, v: torch.Tensor):
+        self.K_slots.append(k)
+        self.V_slots.append(v)
+        self.n_tokens += 1
+
+    def _materialise(self):
+        self.K_buf = torch.stack(self.K_slots, dim=1)  # (H, T, dk)
+        self.V_buf = torch.stack(self.V_slots, dim=1)
+
+    def read_exact_causal(self, q_all: torch.Tensor) -> torch.Tensor:
+        """Full-sequence exact causal softmax read (equivalence reference).
+
+        q_all: (H, T, dk).  Returns (H, T, dv).  Slot t is written before the read at t.
+        """
+        self._materialise()
+        logits = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling  # (H,T,T)
+        T = q_all.shape[1]
+        causal = torch.triu(torch.ones(T, T, device=q_all.device, dtype=torch.bool), diagonal=1)
+        logits = logits.masked_fill(causal, float("-inf"))
+        p = torch.softmax(logits, dim=-1)
+        return torch.einsum("htn,hnd->htd", p, self.V_buf)
+
+    def read_topk_causal(self, q_all: torch.Tensor, K: int, W: int = 0):
+        """Full-sequence causal top-K read: position t sees only slots 0..t.
+
+        q_all: (H, T, dk).  Returns (out (H, T, dv), p_D (T, H), bound (T, H)).
+        """
+        self._materialise()
+        H, T, dk = q_all.shape
+        logits_all = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling  # (H,T,N)
+        N = self.n_tokens
+        assert N >= T
+        out = torch.zeros(H, T, self.dv, device=q_all.device, dtype=torch.float32)
+        p_D = torch.zeros(T, H, device=q_all.device)
+        bound = torch.zeros(T, H, device=q_all.device)
+        pos = torch.arange(T, device=q_all.device)
+        for t in range(T):
+            n_avail = t + 1 + (N - T)  # slots written before/at t (prompt offset if store pre-seeded)
+            logits = logits_all[:, t, :n_avail]  # (H, n_avail)
+            k_eff = min(K, n_avail)
+            keep = torch.zeros(H, n_avail, device=q_all.device, dtype=torch.bool)
+            keep.scatter_(1, torch.topk(logits, k_eff, dim=-1).indices, True)
+            if W > 0:
+                keep[:, max(0, n_avail - W):] = True
+            p = torch.softmax(logits.masked_fill(~keep, float("-inf")), dim=-1)
+            out[:, t] = torch.einsum("hn,hnd->hd", p, self.V_buf[:, :n_avail])
+            m = logits.max(dim=-1, keepdim=True).values
+            e = torch.exp(logits - m)
+            Z = e.sum(dim=-1)
+            p_D[t] = 1.0 - (e * keep).sum(dim=-1) / Z
+            if n_avail > k_eff:
+                s_K = torch.topk(logits, k_eff, dim=-1).values[:, -1]
+                bound[t] = (n_avail - k_eff) * torch.exp(s_K - m.squeeze(-1)) / (e * keep).sum(dim=-1)
+        return out, p_D, bound
+
+    def read_topk(self, q: torch.Tensor, K: int, W: int = 0) -> tuple[torch.Tensor, float, float]:
+        """Sidecar read at one position: top-K slots union hot tier (most recent W).
+
+        q: (H, dk).  All slots 0..n_tokens-1 are candidates (current token already written).
+        Returns (output (H, dv), actual left-out mass p_D per head max, note's bound max).
+        """
+        self._materialise()
+        N = self.n_tokens
+        logits = torch.einsum("hd,hnd->hn", q, self.K_buf) * self.scaling  # (H, N)
+        keep = torch.zeros(self.n_heads, N, device=q.device, dtype=torch.bool)
+        k_eff = min(K, N)
+        idx = torch.topk(logits, k_eff, dim=-1).indices
+        keep.scatter_(1, idx, True)
+        if W > 0:
+            keep[:, max(0, N - W):] = True
+        # softmax over kept set
+        kept_logits = logits.masked_fill(~keep, float("-inf"))
+        p = torch.softmax(kept_logits, dim=-1)
+        o = torch.einsum("hn,hnd->hd", p, self.V_buf)
+        # actual left-out mass and the note's analytic bound
+        with torch.no_grad():
+            m = logits.max(dim=-1, keepdim=True).values
+            e = torch.exp(logits - m)
+            Z = e.sum(dim=-1)
+            e_kept = e * keep
+            p_D = 1.0 - e_kept.sum(dim=-1) / Z                      # (H,)
+            # bound: (N - K) e^{s_(K)} / sum_{kept} e^{s_i}, s_(K) = K-th largest logit
+            if N > k_eff:
+                s_K = torch.topk(logits, k_eff, dim=-1).values[:, -1]
+                sum_kept = (torch.exp(logits - m) * keep).sum(dim=-1)
+                bound = (N - k_eff) * torch.exp(s_K - m.squeeze(-1)) / sum_kept
+            else:
+                bound = torch.zeros(self.n_heads, device=q.device)
+        return o, float(p_D.max()), float(bound.max())

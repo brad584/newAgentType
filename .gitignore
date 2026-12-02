@@ -1,0 +1,17 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# model weights (download via scripts/download_model.py)
+sidecar/models/
+
+# os
+.DS_Store
+nohup.out
+
+# in-progress experiment (under debug)
+sidecar/results/exp7_tail_summary.json
