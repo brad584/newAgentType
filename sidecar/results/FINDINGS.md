@@ -276,13 +276,89 @@ not remove the need for large K on the flattest heads (0.13 median error at
 K=64 is still far above the exact path's fp32 noise), but it roughly halves the
 read error at any given K, i.e. buys the same accuracy at ~half the K.
 
+## Exp 8 — Latest-request-only acceptance test (the design's central claim)
+
+Run on asus (GB10, 121 GB) after the dev box proved too small — see the
+workflow note at the bottom. 4,096 wikitext tokens split into **8 requests of
+512 tokens**. Between every request the sidecar stores (slot logs, S matrices,
+decay clocks) AND the GDN conv states were **saved to disk and reloaded**; each
+request then ran with only its own tokens as model input, reading all earlier
+context through the sidecar. Compared against the single-pass reference.
+
+**PASS — the central claim holds:**
+
+| Metric | Value |
+|---|---|
+| top-1 agreement | **1.000** |
+| max abs logit diff | 1.6e-04 |
+| median rel logit diff | 1.1e-06 |
+| max KL | 8.6e-07 |
+| min cosine | 0.999995 |
+| save/load roundtrip error (S, all 8 GDN layers × 8 requests) | **0.0 (bitwise)** |
+
+- A thread that is written to disk between requests, reloaded, and fed only the
+  latest request produces the same function as one continuous forward pass, to
+  fp32 noise. Persistence + latest-request-only input is verified.
+- The disk roundtrip of the recurrent state is bitwise exact (fp32 tensors saved
+  and loaded unchanged).
+- Conv state carry-over works: the width-4 short convolution sees the correct
+  left-context across request boundaries (a wrong conv state would show up as
+  first-token errors in each request; none did).
+- Earlier 512-token/4-request smoke run gave the same verdict (top-1 1.000,
+  max diff 6e-05).
+
+This closes the review's top-priority gap ("the acceptance test ran one pass").
+
 ## Status of the note's open questions
 
 | # | Question | Status |
 |---|---|---|
 | 1 | Olmicro's exact gate form | **CLOSED** — a=b=β∈(0,2), α=exp(−exp(A_log)·softplus(a_proj+dt_bias)); conv1d + in-kernel L2norm + gated output norm are extra interface obligations |
 | 2 | Per-head α on real text | **CLOSED** — bimodal; collection and error budgets must be per-head |
-| 3 | Left-out mass vs K | **CLOSED (negative)** — flat heads leave 10–25% mass at K=256; small-K top reads unsafe |
+| 3 | Left-out mass vs K | **CLOSED (negative)** — flat heads leave 10–25% mass at K=256; small-K top reads unsafe. Exp9: at fixed K, p_D grows with thread length to 64K (K=512: median 0.10→0.23); K must scale, or use the per-read bound adaptively |
 | 4 | Whole model through sidecar | **CLOSED** — exact path passes at fp32 noise (top-1 = 1.000); top-K needs K≈512 at T=1024 for full agreement |
+| 4b | Latest-request-only use (save/restore between requests) | **CLOSED** — exp8: 8 requests, disk roundtrip between each, top-1 = 1.000, bitwise-exact state reload |
 | 5 | Position decodable from attention keys | **CLOSED (positive)** — R²≈0.92 in both attention layers, sequence-relative (no cross-text transfer); key similarity decays with \|Δt\| (contiguity). Retrieval by key inherits recency for free |
 | 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K |
+
+## Exp 9 — Left-out mass vs thread length at fixed K (queue #3)
+
+Fixes exp3's caveats: model's own logit scale, fp32 model / fp64 mass math,
+65,536 tokens (the full trained horizon) via chunked prefill with the hybrid
+cache on asus, probing the last 64 queries of every 4K block (1,024 probe
+positions). Full curves in `exp9_mass_vs_length.json`.
+
+Median p_D at fixed K grows steadily with thread length (layer 9, the flatter
+layer; layer 4 similar at ~60% of these values):
+
+| Thread length | K=64 | K=128 | K=256 | K=512 |
+|---|---|---|---|---|
+| ~4K | 0.31 | 0.24 | 0.17 | 0.10 |
+| ~16K | 0.41 | 0.32 | 0.23 | 0.16 |
+| ~32K | 0.52 | 0.41 | 0.30 | 0.20 |
+| ~48K | 0.28–0.55 | 0.23–0.45 | 0.18–0.35 | 0.13–0.26 |
+| ~61K | 0.50 | 0.41 | 0.32 | 0.23 |
+
+- **K must grow with the thread** — confirmed at scale. A fixed K=512 that was
+  near-exact at T=1024 (exp4) leaves out a median 20–23% of the mass by 32–61K
+  tokens. To hold median p_D ≈ 0.10 at 61K needs K ≈ 1024+; p95 needs more.
+- The growth is sub-linear in T (mass roughly doubles from 4K to 61K while T
+  grows 15x), consistent with a heavy-tailed but concentrated softmax — K
+  scaling like O(T^0.3–0.5) may suffice for a fixed p_D target. The tail
+  summary (exp7) attacks exactly this residual and should be re-measured at
+  these lengths.
+- Strong content dependence: p_D varies 2x between blocks at the same K (e.g.
+  layer 9 at K=64: 0.28 at ~49K vs 0.61 at ~29K). A static K cannot guarantee
+  a worst-case bound; the sidecar should use the **computable per-read bound**
+  (note §Approximation error 1) as an adaptive stopping rule — increase K
+  until the bound on left-out mass falls under a threshold. This is exactly
+  what the exact-search interface makes possible.
+- GPU cost was trivial on asus: 65K-token fp32 prefill peaked at ~3 GB.
+
+## Workflow note (2026-12-02)
+
+The dev box (15 GB RAM) crashed running the fp32 acceptance test locally. All
+execution now happens on **asus** (NVIDIA GB10, 121 GB RAM, aarch64, CUDA 13):
+code is edited locally, rsynced to `asus:~/sidecar/`, run there detached
+(log + done marker in /tmp), and results are rsynced back. The dev box is for
+coding and git only.

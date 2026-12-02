@@ -9,6 +9,9 @@ __pycache__/
 # model weights (download via scripts/download_model.py)
 sidecar/models/
 
+# persisted thread stores (experiment artifacts)
+sidecar/thread_store/
+
 # os
 .DS_Store
 nohup.out

@@ -74,6 +74,30 @@ class RecurrentStore:
         w = torch.exp(self.G[:, None] - g)     # (H, T)
         return torch.einsum("ht,htd,htv->hdv", w, K, U)
 
+    def save(self, path: str):
+        """Persist the whole store: slot log + materialised S + clock G."""
+        torch.save({
+            "n_heads": self.n_heads, "dk": self.dk, "dv": self.dv,
+            "S": self.S.cpu(), "G": self.G.cpu(),
+            "slots_k": torch.stack(self.slots_k).cpu() if self.slots_k else None,
+            "slots_u": torch.stack(self.slots_u).cpu() if self.slots_u else None,
+            "slots_g": torch.stack(self.slots_g).cpu() if self.slots_g else None,
+            "n_tokens": self.n_tokens,
+        }, path)
+
+    @classmethod
+    def load(cls, path: str, device: torch.device) -> "RecurrentStore":
+        d = torch.load(path, map_location="cpu", weights_only=False)
+        store = cls(d["n_heads"], d["dk"], d["dv"], device)
+        store.S = d["S"].to(device)
+        store.G = d["G"].to(device)
+        store.n_tokens = d["n_tokens"]
+        if d["slots_k"] is not None:
+            store.slots_k = [t.to(device) for t in d["slots_k"]]
+            store.slots_u = [t.to(device) for t in d["slots_u"]]
+            store.slots_g = [t.to(device) for t in d["slots_g"]]
+        return store
+
 
 @dataclass
 class AttentionStore:
@@ -101,6 +125,45 @@ class AttentionStore:
     def _materialise(self):
         self.K_buf = torch.stack(self.K_slots, dim=1)  # (H, T, dk)
         self.V_buf = torch.stack(self.V_slots, dim=1)
+
+    def save(self, path: str):
+        torch.save({
+            "n_heads": self.n_heads, "dk": self.dk, "dv": self.dv,
+            "scaling": self.scaling,
+            "K": torch.stack(self.K_slots).cpu() if self.K_slots else None,
+            "V": torch.stack(self.V_slots).cpu() if self.V_slots else None,
+            "n_tokens": self.n_tokens,
+        }, path)
+
+    @classmethod
+    def load(cls, path: str, device: torch.device) -> "AttentionStore":
+        d = torch.load(path, map_location="cpu", weights_only=False)
+        store = cls(d["n_heads"], d["dk"], d["dv"], device, scaling=d["scaling"])
+        store.n_tokens = d["n_tokens"]
+        if d["K"] is not None:
+            store.K_slots = [t.to(device) for t in d["K"]]
+            store.V_slots = [t.to(device) for t in d["V"]]
+        return store
+
+    def read_exact_offset(self, q_all: torch.Tensor) -> torch.Tensor:
+        """Exact causal read for a NEW request against a pre-seeded slot log.
+
+        q_all: (H, S, dk) queries of the new request.  Slot j of the new request
+        is written before its own read, and sees all N stored slots plus new
+        slots 0..j.  Returns (H, S, dv).
+        """
+        self._materialise()
+        H, S, dk = q_all.shape
+        N = self.n_tokens - S          # slots from the restored past
+        assert N >= 0 and self.n_tokens == N + S
+        logits = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling  # (H,S,N+S)
+        # causal mask over the new-request block: query j may not see slots N+j+1..
+        new_idx = torch.arange(S, device=q_all.device)[:, None]
+        slot_idx = torch.arange(self.n_tokens, device=q_all.device)[None, :]
+        disallowed = (slot_idx >= N + new_idx + 1) & (slot_idx >= N)
+        logits = logits.masked_fill(disallowed[None], float("-inf"))
+        p = torch.softmax(logits, dim=-1)
+        return torch.einsum("htn,hnd->htd", p, self.V_buf)
 
     def read_exact_causal(self, q_all: torch.Tensor) -> torch.Tensor:
         """Full-sequence exact causal softmax read (equivalence reference).
