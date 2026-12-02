@@ -34,7 +34,7 @@ review's tail summary, which buys a ~2× constant factor.
 | 4b. Latest-request-only use | **CLOSED (pass)** | 8 requests, disk save/reload between each (stores + conv state): top-1 = 1.000, max KL 8.6e-07, S roundtrip bitwise exact (§8) |
 | 5. Position in attention keys | **CLOSED (revised)** | Exp5's R²≈0.92 was mostly topic drift (interleaved train/test). Repaired probe (exp14): held-out-doc R²=0.13; the SAME passage at offsets 8K/16K/24K has key cosine ~0.99 — **no absolute position code**; keys carry content. Contiguity stands, content-driven (§5, §14) |
 | 6. Beyond 64K tokens | **CLOSED (positive)** | 72K prefill: ppl flat across the horizon, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat (§6). Redesigned (exp15): depth×distance grid 34/36 rank≤13, no-needle control shows no hallucination, same text scores identically inside vs outside the horizon. The 64K limit is a data-budget artifact; the only weakness is lexical competition for common-word answers at long distance, which appears inside 64K too (§15) |
-| 7. Weights-change path | open | — |
+| 7. Weights-change path | **PARTIAL** | Log replay through new weights (stage3-step0020000 vs final): GDN state drifts 24–49% relative, mean read cos ~0.93–0.95 but worst-case head reads flip sign (min cos −0.94). Attention slots more stable (cos ~0.98). Naive per-layer replay is insufficient for recurrent heads; needs full re-forward or a trained reader. End-to-end logit acceptance still open (§17) |
 | 8. Channel-wise decay (GDN-2) | open | — |
 | Tail summary for flat heads (review) | **CLOSED** | Real-data read error ~2× lower at every K; fixed-size all-slot means match the oracle tail; end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix (§7, §10) |
 | 5. Rebuild error vs length (fp32 vs fp64) | **CLOSED** | Slot-form rebuild error grows ~linearly in fp32 (6.7e-06 at 1K → 5.2e-04 at 64K; ~8e-03 extrapolated at 1M) but stays at machine epsilon in fp64. Live-S drift is sub-linear and tiny (1.6e-06 at 64K); read error flat ~2e-07. **Hold S in fp32, rebuild from the log in fp64** (§12) |
@@ -133,6 +133,7 @@ operations, and fp64 keeps them exact at any length.
 | 14 | Position probe, repaired + shift test | exp14_position_probe_repaired.py | exp14_position_probe_repaired.json |
 | 15 | Past-64K grid: depth×distance, control, horizon | exp15_past64k_grid.py | exp15_past64k_grid.json |
 | 16 | Slot form under channel-wise decay (GDN-2) | exp16_channelwise_slotform.py | (console; synthetic) |
+| 17 | Weights-change: log replay drift | exp17_weights_change.py | exp17_weights_change.json |
 | — | Review claim verification | verify_review_claims.py | (console) |
 
 ## Known caveats
@@ -157,6 +158,7 @@ operations, and fp64 keeps them exact at any length.
    carry content; exp5's high R² was topic drift
 8. Past-64K redesigned — **DONE** (§15): depth×distance grid, no-needle control,
    same-text inside/outside horizon — no cliff at 64K confirmed
-9. Weights-change path (log replay vs trained reader) — **the only open item**
+9. Weights-change path — **PARTIAL** (§17): per-layer replay drift measured;
+   naive replay insufficient for recurrent heads; end-to-end acceptance open
 10. Slot form under channel-wise decay — **DONE** (§16): vector clock, exact;
     collection/error rules must use the max-channel weight

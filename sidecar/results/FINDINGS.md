@@ -326,7 +326,7 @@ This closes the review's top-priority gap ("the acceptance test ran one pass").
 | 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K. Exp15 (redesigned): depth×distance grid 34/36 rank≤13, no hallucination in the no-needle control, same text identical inside/outside the horizon |
 | 7 | Position probe repaired (queue #7) | **CLOSED** — exp14: no absolute position code in attention keys; exp5's R²≈0.92 was topic drift; contiguity stands, content-driven |
 | 8 | Past-64K redesigned (queue #8) | **CLOSED** — exp15: no cliff; only weakness is lexical competition for common-word answers at long needle-to-query distance (also inside 64K) |
-| 9 | Weights-change path | open — the only remaining queue item |
+| 9 | Weights-change path | **PARTIAL** — exp17: per-layer replay drift measured (GDN state 24–49% rel diff, worst-case read sign flips; attention slots cos ~0.98). Naive replay insufficient; full re-forward or trained reader needed. End-to-end acceptance open |
 | 10 | Slot form under channel-wise decay | **CLOSED** — exp16: vector clock, exact to machine precision; collection/error rules must use the max-channel weight |
 | — | Tail summary for flat heads (review proposal) | **CLOSED** — exp7: ~2x read-error reduction on real heads, fixed-size means match the oracle, needs fp64. Exp10: end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix; adaptive K via the per-read bound remains the mechanism |
 | — | Rebuild error vs thread length (queue #5) | **CLOSED** — exp12: fp32 rebuild error grows ~linearly (5.2e-04 at 64K, ~8e-03 extrapolated at 1M); live-S drift tiny (1.6e-06); read error flat. Hold S in fp32, rebuild from the log in fp64 |
@@ -674,6 +674,63 @@ channel-wise decay, the design survives with two changes: the clock g_i becomes
 a dk-vector per slot (storage: dk floats per slot instead of 1), and every
 collection/error rule uses the max-channel weight. Read cost is unchanged
 (the materialised S still gives exact reads in dk×dv multiplications).
+
+## Exp 17 — Weights-change path: log replay (queue #9, partial)
+
+The note's open question: when the model's weights change, either (a) replay the
+raw log through the new weights, or (b) train a reader on the new model. This
+measures (a)'s per-layer cost. Model A = final checkpoint (`main`), model B =
+`stage3-step0020000` (a real intermediate long-context checkpoint, 20K steps
+earlier). 2,048 wikitext tokens (`exp17_weights_change.json`, asus).
+
+**What was measured.** The sidecar stores the raw per-thread log — the decoder
+layers' input hidden states. Replay = re-run model B's per-layer weights
+(input_layernorm, projections, conv, gates, recurrence) over model A's stored
+hidden states, and compare the resulting state S_B against S_A (model A's native
+state, which the replay reproduces exactly by construction).
+
+**GDN layers — replayed state drifts substantially:**
+
+| Layer | state rel diff | read cos mean | read cos MIN | key cos |
+|---|---|---|---|---|
+| L0 | 0.244 | 0.927 | **−0.94** | 0.976 |
+| L1 | 0.486 | 0.941 | 0.57 | 0.975 |
+| L2 | 0.299 | 0.936 | **−0.66** | 0.980 |
+| L5 | 0.293 | 0.940 | 0.08 | 0.982 |
+| L8 | 0.351 | 0.952 | −0.05 | 0.985 |
+
+**Attention layers — slots drift less:** key cos 0.984–0.985 (min 0.93), value
+cos 0.981–0.987.
+
+**Reading.**
+- A weights change of this size (20K stage-3 steps) moves each GDN layer's state
+  by 24–49% relative, and the mean read direction is preserved (cos ~0.93–0.95)
+  — but the **worst-case head/query reads flip sign** (min cos −0.94 at L0,
+  −0.66 at L2). Replay-through-new-weights is therefore NOT a drop-in
+  substitution: some heads' reads would point the wrong way.
+- Attention slots are more stable (cos ~0.98) because they are direct
+  projections of the hidden state with no compounding recurrence; the recurrent
+  state amplifies the weight change through its 2,048-step accumulation.
+- **This is a lower bound on the drift.** Both checkpoints are stage-3; a larger
+  change (e.g. stage-1 → stage-3, or a fine-tune) would drift more. And the
+  measurement holds the input hidden states fixed at model A's — in a real
+  replay, model B's own earlier layers would produce different hidden states at
+  each layer, compounding further.
+
+**What remains for a full answer.** The acceptance question — does model B with
+a replayed thread behave like model B with a natively-run thread, end-to-end —
+needs a logit comparison on a continuation request, which this run did not do.
+Two routes the data now informs:
+1. **Full re-forward** (regenerate hidden states with model B over the stored
+   raw tokens): exact, but costs a complete prefill of the thread and requires
+   storing token IDs, not just hidden states.
+2. **Trained reader** (the frozen-memory result the note cites): learn a map
+   from A's stored representations to B's expected inputs. The measured drift
+   (cos ~0.93 mean, sign flips in the tail) is exactly the kind of
+   representation gap a small trained reader could close.
+
+Verdict so far: **naive per-layer replay is insufficient** for recurrent heads;
+the weights-change path needs either a full re-forward or a trained reader.
 
 ## Workflow note (2026-12-02)
 
