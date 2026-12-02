@@ -46,6 +46,12 @@ class RecurrentStore:
     def __post_init__(self):
         self.S = torch.zeros(self.n_heads, self.dk, self.dv, device=self.device, dtype=self.dtype)
         self.G = torch.zeros(self.n_heads, device=self.device, dtype=self.dtype)
+        # chunk-commit log (design note's chunk protocol); per-token lists stay for
+        # the decode path
+        self.chunk_k: list = []
+        self.chunk_v: list = []
+        self.chunk_alpha: list = []
+        self.chunk_beta: list = []
 
     def write(self, k: torch.Tensor, v: torch.Tensor, alpha: torch.Tensor, beta: torch.Tensor):
         """One token step. k (H, dk) l2-normalised, v (H, dv), alpha/beta (H,).
@@ -66,6 +72,36 @@ class RecurrentStore:
         """Exact linear read: o = S^T q.  q (H, dk) -> o (H, dv)."""
         return torch.einsum("hdv,hd->hv", self.S, q)
 
+    def read_batch(self, q_all: torch.Tensor) -> torch.Tensor:
+        """Exact linear read for a chunk of queries against the FINAL state.
+
+        q_all: (H, T, dk) -> (H, T, dv).  Only valid when the chunk's writes have
+        already been committed (used by the chunk protocol's verification, not by
+        the in-chunk causal read, which the model's chunk kernel handles).
+        """
+        return torch.einsum("hdv,htd->htv", self.S, q_all)
+
+    def commit_chunk(self, k: torch.Tensor, v: torch.Tensor, alpha: torch.Tensor,
+                     beta: torch.Tensor, S_new: torch.Tensor):
+        """The design note's chunk-commit protocol for recurrent heads.
+
+        The model ran its usual chunk kernel with initial_state = this store's S;
+        S_new is the kernel's final state.  Commit: replace S, advance the clock,
+        and append the chunk's raw (k, v, alpha, beta) to the slot log.  Per-token
+        corrections u_i can be recomputed from the raw log when a rebuild or a
+        targeted delete is needed (rebuild_S_from_chunk_log).
+
+        k (T, H, dk) l2-normalised, v (T, H, dv), alpha/beta (T, H), S_new (H, dk, dv).
+        """
+        T = k.shape[0]
+        self.S = S_new.to(self.dtype)
+        self.G = self.G + torch.log(alpha.to(self.dtype)).sum(dim=0)
+        self.chunk_k.append(k.to(self.dtype))
+        self.chunk_v.append(v.to(self.dtype))
+        self.chunk_alpha.append(alpha.to(self.dtype))
+        self.chunk_beta.append(beta.to(self.dtype))
+        self.n_tokens += T
+
     def rebuild_S_from_slots(self) -> torch.Tensor:
         """S_rebuilt = sum_i exp(G - g_i) k_i u_i^T  (validates the slot form)."""
         K = torch.stack(self.slots_k, dim=1)   # (H, T, dk)
@@ -74,14 +110,44 @@ class RecurrentStore:
         w = torch.exp(self.G[:, None] - g)     # (H, T)
         return torch.einsum("ht,htd,htv->hdv", w, K, U)
 
+    def replay_chunk_log(self):
+        """Recompute per-token slots (k, u, g) from the raw chunk-commit log.
+
+        The chunk protocol stores raw (k, v, alpha, beta) per chunk and the final
+        S; this replays the exact recurrence over the log to recover each token's
+        correction u_i and clock g_i, so the slot-form claim can be validated on
+        the chunk path.  Fills slots_k/slots_u/slots_g.
+        """
+        self.slots_k, self.slots_u, self.slots_g = [], [], []
+        S = torch.zeros(self.n_heads, self.dk, self.dv, device=self.device, dtype=self.dtype)
+        G = torch.zeros(self.n_heads, device=self.device, dtype=self.dtype)
+        for kc, vc, ac, bc in zip(self.chunk_k, self.chunk_v, self.chunk_alpha, self.chunk_beta):
+            for t in range(kc.shape[0]):
+                k, v, alpha, beta = kc[t], vc[t], ac[t], bc[t]
+                S = S * alpha[:, None, None]
+                kv_mem = torch.einsum("hdv,hd->hv", S, k)
+                u = beta[:, None] * (v - kv_mem)
+                S = S + torch.einsum("hd,hv->hdv", k, u)
+                G = G + torch.log(alpha)
+                self.slots_k.append(k)
+                self.slots_u.append(u)
+                self.slots_g.append(G.clone())
+        return S
+
     def save(self, path: str):
-        """Persist the whole store: slot log + materialised S + clock G."""
+        """Persist the whole store: slot/chunk logs + materialised S + clock G."""
+        def _cat(lst):
+            return torch.stack(lst).cpu() if lst else None
         torch.save({
             "n_heads": self.n_heads, "dk": self.dk, "dv": self.dv,
             "S": self.S.cpu(), "G": self.G.cpu(),
-            "slots_k": torch.stack(self.slots_k).cpu() if self.slots_k else None,
-            "slots_u": torch.stack(self.slots_u).cpu() if self.slots_u else None,
-            "slots_g": torch.stack(self.slots_g).cpu() if self.slots_g else None,
+            "slots_k": _cat(self.slots_k),
+            "slots_u": _cat(self.slots_u),
+            "slots_g": _cat(self.slots_g),
+            "chunk_k": [c.cpu() for c in self.chunk_k],
+            "chunk_v": [c.cpu() for c in self.chunk_v],
+            "chunk_alpha": [c.cpu() for c in self.chunk_alpha],
+            "chunk_beta": [c.cpu() for c in self.chunk_beta],
             "n_tokens": self.n_tokens,
         }, path)
 
@@ -96,6 +162,10 @@ class RecurrentStore:
             store.slots_k = [t.to(device) for t in d["slots_k"]]
             store.slots_u = [t.to(device) for t in d["slots_u"]]
             store.slots_g = [t.to(device) for t in d["slots_g"]]
+        store.chunk_k = [c.to(device) for c in d.get("chunk_k", [])]
+        store.chunk_v = [c.to(device) for c in d.get("chunk_v", [])]
+        store.chunk_alpha = [c.to(device) for c in d.get("chunk_alpha", [])]
+        store.chunk_beta = [c.to(device) for c in d.get("chunk_beta", [])]
         return store
 
 
@@ -121,6 +191,13 @@ class AttentionStore:
         self.K_slots.append(k)
         self.V_slots.append(v)
         self.n_tokens += 1
+
+    def write_chunk(self, k_all: torch.Tensor, v_all: torch.Tensor):
+        """Bulk append a whole chunk.  k_all (T, H, dk), v_all (T, H, dv)."""
+        T = k_all.shape[0]
+        self.K_slots.extend(k_all.unbind(0))
+        self.V_slots.extend(v_all.unbind(0))
+        self.n_tokens += T
 
     def _materialise(self):
         self.K_buf = torch.stack(self.K_slots, dim=1)  # (H, T, dk)
@@ -165,18 +242,25 @@ class AttentionStore:
         p = torch.softmax(logits, dim=-1)
         return torch.einsum("htn,hnd->htd", p, self.V_buf)
 
-    def read_exact_causal(self, q_all: torch.Tensor) -> torch.Tensor:
+    def read_exact_causal(self, q_all: torch.Tensor, block: int = 512) -> torch.Tensor:
         """Full-sequence exact causal softmax read (equivalence reference).
 
         q_all: (H, T, dk).  Returns (H, T, dv).  Slot t is written before the read at t.
+        Blocked over queries: the full (H, T, T) logit tensor is 34 GB at T=32K.
         """
         self._materialise()
-        logits = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling  # (H,T,T)
-        T = q_all.shape[1]
-        causal = torch.triu(torch.ones(T, T, device=q_all.device, dtype=torch.bool), diagonal=1)
-        logits = logits.masked_fill(causal, float("-inf"))
-        p = torch.softmax(logits, dim=-1)
-        return torch.einsum("htn,hnd->htd", p, self.V_buf)
+        H, T, dk = q_all.shape
+        outs = []
+        sidx = torch.arange(T, device=q_all.device)[None, :]
+        for t0 in range(0, T, block):
+            t1 = min(T, t0 + block)
+            qb = q_all[:, t0:t1]
+            logits = torch.einsum("htd,hnd->htn", qb, self.K_buf) * self.scaling  # (H,B,T)
+            qidx = torch.arange(t0, t1, device=q_all.device)[:, None]
+            logits = logits.masked_fill((sidx > qidx)[None], float("-inf"))
+            p = torch.softmax(logits, dim=-1)
+            outs.append(torch.einsum("htn,hnd->htd", p, self.V_buf))
+        return torch.cat(outs, dim=1)
 
     def read_topk_causal(self, q_all: torch.Tensor, K: int, W: int = 0):
         """Full-sequence causal top-K read: position t sees only slots 0..t.
@@ -185,16 +269,15 @@ class AttentionStore:
         """
         self._materialise()
         H, T, dk = q_all.shape
-        logits_all = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling  # (H,T,N)
         N = self.n_tokens
         assert N >= T
         out = torch.zeros(H, T, self.dv, device=q_all.device, dtype=torch.float32)
         p_D = torch.zeros(T, H, device=q_all.device)
         bound = torch.zeros(T, H, device=q_all.device)
-        pos = torch.arange(T, device=q_all.device)
         for t in range(T):
             n_avail = t + 1 + (N - T)  # slots written before/at t (prompt offset if store pre-seeded)
-            logits = logits_all[:, t, :n_avail]  # (H, n_avail)
+            # per-token logits: the full (H,T,N) tensor is 34 GB at T=32K
+            logits = torch.einsum("hd,hnd->hn", q_all[:, t], self.K_buf[:, :n_avail]) * self.scaling
             k_eff = min(K, n_avail)
             keep = torch.zeros(H, n_avail, device=q_all.device, dtype=torch.bool)
             keep.scatter_(1, torch.topk(logits, k_eff, dim=-1).indices, True)
@@ -231,7 +314,6 @@ class AttentionStore:
         H, T, dk = q_all.shape
         N = self.n_tokens
         assert N >= T
-        logits_all = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling
         out = torch.zeros(H, T, self.dv, device=q_all.device, dtype=torch.float32)
         p_D = torch.zeros(T, H, device=q_all.device)
         bound = torch.zeros(T, H, device=q_all.device)
@@ -255,7 +337,8 @@ class AttentionStore:
                 Csum += torch.einsum("hi,hj->hij", k, k)
                 Msum += torch.einsum("hi,hj->hij", v, k)
                 n_seen += 1
-            logits = logits_all[:, t, :n_avail]
+            # per-token logits: the full (H,T,N) tensor is 34 GB at T=32K
+            logits = torch.einsum("hd,hnd->hn", q_all[:, t], self.K_buf[:, :n_avail]) * self.scaling
             k_eff = min(K, n_avail)
             topv, topi = torch.topk(logits, k_eff, dim=-1)
             keep = torch.zeros(H, n_avail, device=q_all.device, dtype=torch.bool)

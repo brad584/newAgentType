@@ -392,6 +392,74 @@ the attention read varies.
   running means (k̄, v̄, C, M) incrementally in fp64 — fixed-size per head,
   O(d²) update per token, no per-read scan of the tail.
 
+## Exp 11 — Acceptance at 8K and 32K tokens (queue #4), chunk-commit protocol
+
+At 1,024 tokens (exp4) 56% of positions at K=512 had their whole history inside
+the read. This reruns the acceptance test at realistic thread lengths using the
+design note's **chunk-commit protocol** (fetch S → model's own chunk kernel →
+commit final state + raw chunk log), not a per-token loop. bf16, chunk 2,048,
+reference = the model's own chunked prefill with the hybrid cache. Run on asus.
+
+**8,192 tokens** (`exp11_acceptance_8192.json`):
+
+Exact sidecar (chunk-commit GDN + exact attention):
+- top-1 agreement 0.9918, mean KL 2.8e-04, max abs logit diff 0.375, min cos 0.9994.
+- This is **bf16 chunk-kernel noise, not design error**: the reference itself runs
+  the same kernel in bf16, and the sidecar path recomputes conv/gates in a
+  different order. The fp32 exact path was verified bitwise-equivalent in exp4/exp8.
+- Slot-form validation at length: replaying the committed chunk log reproduces S
+  to 2.2–3.4e-03 relative (bf16), and the slot-form rebuild matches the replay to
+  0.8–3.0e-03 — the note's algebra holds through the chunk protocol at 8K.
+
+Top-K attention (hot W=64) vs the same reference:
+
+| K | top-1 | mean KL | max KL | p_D mean L4/L9 | p_D max L4/L9 |
+|---|---|---|---|---|---|
+| 256 | 0.9739 | 2.6e-03 | 2.0e-01 | 0.063 / 0.122 | 0.62 / 0.77 |
+| 512 | 0.9835 | 1.2e-03 | 1.1e-01 | 0.031 / 0.064 | 0.48 / 0.64 |
+| 1024 | 0.9874 | 5.0e-04 | 2.7e-02 | 0.011 / 0.027 | 0.31 / 0.48 |
+
+- Confirms exp9's prediction end-to-end: **K=512 is no longer enough at 8K
+  tokens** (it was exact at 1,024). Even K=1024 (T/8) leaves top-1 at 0.987.
+- The drift is dominated by the flat heads' worst-case reads (p_D max 0.3–0.8),
+  matching the per-read-bound picture: adaptive K, not static K.
+
+**32,768 tokens** (`exp11_acceptance_32768.json`):
+
+Exact sidecar (chunk-commit GDN + exact attention):
+- top-1 agreement **0.9907**, mean KL 2.8e-04, max abs diff 0.625, min cos 0.9983.
+- Same bf16-kernel-noise level as 8K: the exact path still tracks the reference
+  at 32K. The chunk-commit protocol scales.
+- Slot-form validation: replay-vs-committed stays ~3e-03 (bf16), but
+  slotform-vs-replay grows from ~1e-3 at 8K to 1.3e-02–5.9e-02 at 32K — fp32
+  accumulation error in the rebuild over 16 chunks. This is exactly queue #5
+  (does S need fp64?) showing up early.
+
+Top-K attention (hot W=64) at 32K:
+
+| K | top-1 | mean KL | max KL | p_D mean L4/L9 | p_D max L4/L9 |
+|---|---|---|---|---|---|
+| 512 | 0.9611 | 5.7e-03 | 3.3e-01 | 0.092 / 0.168 | 0.71 / 0.84 |
+| 1024 | 0.9722 | 2.8e-03 | 2.3e-01 | 0.055 / 0.102 | 0.61 / 0.75 |
+| 2048 | 0.9799 | 1.3e-03 | 1.1e-01 | 0.028 / 0.054 | 0.49 / 0.63 |
+
+- **Even K=2048 (T/16) leaves top-1 at 0.98** — the strongest confirmation yet
+  that a static K cannot reach the exact path at realistic lengths. The drift
+  scales smoothly with K (each doubling of K roughly halves mean KL), consistent
+  with exp9's sub-linear mass growth, but the flat heads' worst-case reads
+  (p_D max 0.5–0.8) keep top-1 below 1.0. Adaptive K via the per-read bound is
+  the only route to exact-path agreement at scale.
+
+**Harness bug found and fixed (recorded for the record):** the first 32K run
+diverged catastrophically (top-1 0.52) with every top-K variant returning the
+same broken result as the exact path. Root cause: in the memory-safe rewrite,
+module patching was restored only in the `finally` after all chunks, so from
+chunk 2 onward the "reference" run executed through still-patched sidecar
+forwards (double-committing state). The 8K run used the earlier structure where
+the reference ran once up-front, which is why it passed. Fix: unpatch before
+each reference run. Lesson: when interleaving patched/unpatched forwards,
+restore modules around every comparison, not at the end.
+
 ## Workflow note (2026-12-02)
 
 The dev box (15 GB RAM) crashed running the fp32 acceptance test locally. All
