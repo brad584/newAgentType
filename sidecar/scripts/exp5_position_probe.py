@@ -8,8 +8,11 @@ Method (no model modification, real weights, real text):
   1. Capture per-head post-QK-norm keys k_t from both attention layers (4, 9) and
      post-conv L2-normalised keys from the GDN layers, over a long text.
   2. Linear probe: ridge regression from k_t (128-d) to normalized position t/T.
-     Train on the first half of the text, test on the second half (and on a
-     second, disjoint text). Report R^2 and Spearman correlation.
+     Train on a random 50% of text-A positions (interleaved, full range), test on
+     the held-out half of A and on a second, disjoint text B. Report R^2 and
+     Spearman correlation. NOTE: interleaved train/test on one text cannot
+     separate a position code from slow topic drift; the cross-text R^2 penalises
+     a constant offset, so it cannot settle it either (see FINDINGS.md).
   3. Contiguity: correlation between key cosine similarity and -|t_i - t_j| for
      sampled pairs — does key similarity decay with temporal distance?
 """

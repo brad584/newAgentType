@@ -197,6 +197,85 @@ single distinctive sentences (easy case for a flat-but-exact attention store);
 the >64K region is only ~8K tokens long here. A sidecar thread at 1M tokens is
 still untested territory, but nothing measured suggests a cliff at 64K.
 
+## External review — claim verification (scripts/verify_review_claims.py)
+
+An external review of these results made quantitative claims; all were checked
+against the saved JSON. **Every number reproduced exactly:**
+
+- exp2: 28/64 heads mean α < 0.92; 18 ≥ 0.998; 25 heads ≥ 0.99 of which 14 have
+  min < 0.5 (hold-then-flush); exactly 5 steady retainers (min ≥ 0.9), all in
+  layers 0–2 (L0h5, L0h6, L0h7, L1h5, L2h5); exactly 3 heads uncollectable
+  within 64K (L0h5, L1h4, L1h5); weight-1e-3 horizon at α=0.9994 is 11,509
+  tokens (claim ~12,000).
+- exp4: bound_max > 1 at K=64 (5.98/6.71) and K=128 (2.57/2.68) — the analytic
+  bound is **empty** below K=256; ratio tightens 10.8–11.4x at K=64 → 2.3–2.8x
+  at K=512. Conditional flip rates (positions where something was left out):
+  2.23% / 1.20% / 0.99% at K=64/128/256. "Nothing left out" fractions
+  (K+W)/T = 12.5/18.8/31.2/56.2%.
+
+The review's four corrected readings are accepted and supersede the earlier
+text above where they conflict:
+
+1. **Most slow heads ARE collectable** — at mean α 0.9994 a slot drops below
+   weight 1e-3 after ~11.5K tokens, so ~80% of a 64K log is collectable. Only
+   3 of 64 heads can collect nothing within 64K.
+2. **Few heads are steady retainers** — 14 of the 25 high-mean heads flush
+   (min α < 0.5) on particular tokens; a flush also clears accumulated error.
+   Error accumulation is a risk for the 5 steady heads alone. Per-head
+   summaries should use mean log α + flush counts, not the arithmetic mean.
+3. **The p_D bound is only informative at K ≥ 256.**
+4. **Exp 5 shows temporal context, not a position code** — the probe trained and
+   tested on interleaved positions of one text, where slow topic drift alone
+   predicts position; cross-text R² cannot settle it (it penalises a constant
+   offset, and the cross-text rank correlation was not saved). The contiguity
+   curve stands, and it is what retrieval needs.
+
+Known run caveats confirmed by the review: exp2 measured eight cold-start
+1,024-token chunks, not one 8,192-token thread (α is per-token content-driven,
+so the statistics remain valid, but state-norm interactions across 8K tokens
+were not measured); exp3 hard-coded the 1/√d scale (matches the model's
+`self.scaling = head_dim**-0.5`) and ran in bf16; exp4 was single-pass with
+fresh stores — **latest-request-only use (request boundaries, save/restore,
+carried conv state) is still untested.**
+
+## Exp 7 — Tail summary for flat heads (review proposal, tested on real data)
+
+The review proposes replacing the left-out tail of a top-K read with a
+truncated-Gaussian summary from four fixed-size running means per head
+(k̄, v̄, C = mean kkᵀ, M = mean vkᵀ). Its error table was synthetic
+(Gaussian logits by construction). Tested here on real captured keys/values,
+4,096 wikitext tokens, 128 query positions × 8 heads, fp64 tail math
+(`exp7_tail_summary.json`):
+
+Median relative output error vs the exact causal softmax:
+
+| K | L9 top-K only | L9 + tail | L4 top-K only | L4 + tail |
+|---|---|---|---|---|
+| 64 | 0.201 | **0.132** | 0.118 | 0.094 (hot) |
+| 128 | 0.131 | **0.075** | 0.076 | 0.050 (hot) |
+| 256 | 0.081 | **0.039** | 0.043 | 0.026 (hot) |
+| 512 | 0.042 | **0.022** | 0.019 | 0.012 (hot) |
+
+- **The idea works on real heads, with smaller gains than synthetic**: ~1.5–2x
+  error reduction on the flat layer 9 (the review predicted up to 6x on
+  Gaussian logits and flagged this itself). On layer 4 the tail helps the
+  median but slightly worsens p95 at K=64 (0.30 → 0.33).
+- **The fixed-size version is as good as the oracle**: running means over ALL
+  slots (`tail_all`) match stats over the actual left-out subset to ±0.002
+  median error — the proposal's O(1)-per-head storage claim holds.
+- Numerical robustness: the Gaussian variance qᵀCq − μ² goes negative under
+  fp32 cancellation (4/1024 head-positions at L4, 1/1024 at L9) and
+  e^{μ+σ²/2} overflows fp32 — the first run NaN'd. fp64 tail math + exponent
+  clamp fixes it; the sidecar implementation must do the same.
+- Hot tier (W=64) and tail summary are complementary: hot+tail is the best
+  variant at every K on both layers.
+
+**Verdict**: adopt the tail summary for flat attention heads, with fp64 (or
+clamped) summary statistics, alongside — not instead of — the hot tier. It does
+not remove the need for large K on the flattest heads (0.13 median error at
+K=64 is still far above the exact path's fp32 noise), but it roughly halves the
+read error at any given K, i.e. buys the same accuracy at ~half the K.
+
 ## Status of the note's open questions
 
 | # | Question | Status |

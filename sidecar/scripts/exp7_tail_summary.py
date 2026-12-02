@@ -130,6 +130,7 @@ def main():
                 m = logits.max(dim=-1, keepdim=True).values
                 e_all = torch.exp(logits - m)
                 o_exact = torch.einsum("hn,hnd->hd", e_all / e_all.sum(-1, keepdim=True), Vsl)
+                negvar_counts = {}
 
                 def make_keep(with_hot):
                     keep = torch.zeros(H, n_avail, dtype=torch.bool, device=device)
@@ -144,30 +145,42 @@ def main():
                     den = e_k.sum(dim=-1, keepdim=True)
                     num = torch.einsum("hn,hnd->hd", e_k, Vsl)
                     if not with_tail:
-                        return num / den
+                        return num / den, 0
+                    # fp64 for the tail summary: fp32 cancellation makes var negative
+                    # and exp(mu + var/2 - m) overflows fp32 (the NaN source).
+                    q64 = q.double()
+                    K64 = Ksl.double()
+                    V64 = Vsl.double()
                     if stats_over_all:
                         # the review's fixed-size proposal: running means over ALL N slots
-                        w = torch.ones(H, n_avail, device=device)
-                        N_D = torch.full((H, 1), float(n_avail), device=device)
+                        w = torch.ones(H, n_avail, device=device, dtype=torch.float64)
+                        N_D = torch.full((H, 1), float(n_avail), device=device, dtype=torch.float64)
                     else:
                         # oracle variant: stats over the actual left-out tail only
-                        w = (~keep).float()
+                        w = (~keep).double()
                         N_D = w.sum(dim=-1, keepdim=True)                # (H,1)
-                    k_bar = torch.einsum("hn,hnd->hd", w, Ksl) / N_D
-                    v_bar = torch.einsum("hn,hnd->hd", w, Vsl) / N_D
-                    C = torch.einsum("hn,hni,hnj->hij", w, Ksl, Ksl) / N_D[:, :, None]
-                    M = torch.einsum("hn,hni,hnj->hij", w, Vsl, Ksl) / N_D[:, :, None]
-                    mu = (q * k_bar).sum(-1, keepdim=True)               # (H,1)
-                    var = (torch.einsum("hd,hij,hj->h", q, C, q)[:, None] - mu * mu).clamp(min=1e-9)
+                    k_bar = torch.einsum("hn,hnd->hd", w, K64) / N_D
+                    v_bar = torch.einsum("hn,hnd->hd", w, V64) / N_D
+                    C = torch.einsum("hn,hni,hnj->hij", w, K64, K64) / N_D[:, :, None]
+                    M = torch.einsum("hn,hni,hnj->hij", w, V64, K64) / N_D[:, :, None]
+                    mu = (q64 * k_bar).sum(-1, keepdim=True)             # (H,1)
+                    var_raw = torch.einsum("hd,hij,hj->h", q64, C, q64)[:, None] - mu * mu
+                    n_negvar = int((var_raw < 0).sum())
+                    var = var_raw.clamp(min=1e-12)
                     sigma = var.sqrt()
-                    kappa = torch.einsum("hij,hj->hi", M, q) - mu * v_bar
-                    z = (c - mu - var) / sigma
+                    kappa = torch.einsum("hij,hj->hi", M, q64) - mu * v_bar
+                    z = (c.double() - mu - var) / sigma
                     Phi_z = 0.5 * (1.0 + torch.erf(z / math.sqrt(2.0)))
                     phi_z = torch.exp(-0.5 * z * z) / math.sqrt(2 * math.pi)
-                    pref = N_D * torch.exp(mu + var / 2 - m)
+                    # clamp the exponent: the Gaussian moment e^{mu+var/2} can exceed
+                    # every actual tail logit when the fit is poor; cap at the
+                    # trivial bound N_D * e^{c - m} (all tail logits <= c).
+                    expo = (mu + var / 2 - m.double()).clamp(max=60.0)
+                    pref = N_D * torch.exp(expo)
                     Z_D = pref * Phi_z
                     n_D = pref * (v_bar * Phi_z + kappa * (Phi_z - phi_z / sigma))
-                    return (num + n_D) / (den + Z_D)
+                    o = (num.double() + n_D) / (den.double() + Z_D)
+                    return o.float(), n_negvar
 
                 ne = o_exact.norm(dim=-1)
                 for name, keep, tail_on, all_stats in (
@@ -178,7 +191,8 @@ def main():
                     ("hot_topk_tail", make_keep(True), True, False),
                     ("hot_topk_tail_all", make_keep(True), True, True),
                 ):
-                    o = read(keep, tail_on, all_stats)
+                    o, n_neg = read(keep, tail_on, all_stats)
+                    negvar_counts[name] = negvar_counts.get(name, 0) + n_neg
                     rel = ((o - o_exact).norm(dim=-1) / ne).cpu().numpy()
                     errs[name].append(rel)
 
@@ -187,8 +201,10 @@ def main():
             for name in errs:
                 a = np.concatenate(errs[name])
                 layer_res[K][name] = {"median": float(np.median(a)), "mean": float(a.mean()),
-                                      "p95": float(np.percentile(a, 95)), "n": int(a.size)}
-                print(f"    {name:15s} rel err: median={np.median(a):.4f} mean={a.mean():.4f} p95={np.percentile(a, 95):.4f}")
+                                      "p95": float(np.percentile(a, 95)), "n": int(a.size),
+                                      "negvar_events": negvar_counts.get(name, 0)}
+                nv = f"  negvar={negvar_counts.get(name, 0)}" if negvar_counts.get(name, 0) else ""
+                print(f"    {name:15s} rel err: median={np.median(a):.4f} mean={a.mean():.4f} p95={np.percentile(a, 95):.4f}{nv}")
         results[idx] = layer_res
         del Q, Kn, Vn
         torch.cuda.empty_cache()

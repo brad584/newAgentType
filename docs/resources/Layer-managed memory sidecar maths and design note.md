@@ -4,7 +4,7 @@ Dec 2, 2026 · @Brad Powar
 
 ## Summary
 
-The sidecar can take over both layer memories in Olmicro without retraining: exactly for the recurrent layers, and within a measurable bound for the attention layers. Moving search and storage into the sidecar is the right split, provided the layers keep the decisions.
+The sidecar can take over both layer memories in Olmicro without retraining: exactly for the recurrent layers, and for the attention layers exactly only when every slot is read. Moving search and storage into the sidecar is the right split, provided the layers keep the decisions.
 
 **Established by the maths and a numerical check**
 
@@ -23,13 +23,21 @@ The sidecar can take over both layer memories in Olmicro without retraining: exa
 - In the trained design, decay must not erase. Used as a raw bias it cut recall of a 2,000-token-old item to 0.51; a compressed prior kept it at 1.00.
 - No recency prior reliably picked the newer of two versions of a fact. Overwrite did.
 
+**Measured on Olmicro 275M**
+
+- In a single pass, the exact sidecar is the same function as the unmodified model: top-1 agreement 1.000 and a largest logit difference of 5 × 10^-5 over 1,024 tokens.
+- The state rebuilt from the slot log matches the recurrence within 2 × 10^-5 per layer in 32-bit floats.
+- Attention is much flatter than assumed. Reading 256 slots, the worst heads still leave out 18% to 26% of the softmax mass.
+- The gate form is a\_t = b\_t = β\_t, with β\_t in (0, 2).
+
 **Still open**
 
-- Olmicro's exact gate form, which the release post does not state.
-- How many heads forget fast enough for their logs to be collected.
-- How few slots an attention read can use before the output drifts.
+- Whether the result survives real use: several requests, with the stores saved and restored between them. The acceptance test ran one pass.
+- Whether a tail summary lets flat attention heads use a small K. It cut the error about sixfold on synthetic keys.
+- How fast K must grow with thread length. At K = 256 the left-out mass was several times higher near 4,000 tokens than within 1,024.
+- Behaviour past 64K tokens. The running test needs changes before its results can be read.
 
-All error figures come from synthetic gates and random keys, not from Olmicro's weights.
+Figures are from Olmicro 275M where the note says so, and from synthetic gates and random keys everywhere else.
 
 ## Baseline: the two memories Olmicro has today
 
@@ -53,9 +61,11 @@ Here α\_t in (0, 1) is the decay gate, a\_t the erase strength and b\_t the wri
 | --- | --- | --- | --- |
 | Original Gated DeltaNet | β\_t | β\_t | [Yang et al.](https://ar5iv.labs.arxiv.org/html/2412.06464) |
 | Olmo Hybrid | 2β\_t | 1 | [Olmo Hybrid paper](https://allenai.org/papers/olmo-hybrid) |
-| Olmicro | not stated in the release post | not stated | confirm in [the code](https://github.com/allenai/olmicro) |
+| Olmicro | β\_t, with β\_t in (0, 2) | β\_t | read from [the code](https://github.com/allenai/olmicro) |
 
 The Olmo Hybrid form lets a\_t reach 2, which allows an eigenvalue of −1 and so swap-like dynamics. Every result below holds for any a\_t in \[0, 2\] and any b\_t.
+
+**Extra per-thread state in Olmicro.** A short convolution of width 4 runs over q, k and v before the recurrence, so the sidecar must also keep each recurrent layer's last three inputs. Keys and queries are normalised to unit length inside the kernel, and a gated output norm follows the read. Olmicro 275M has 10 layers with eight heads each: recurrent at 0 to 3 and 5 to 8 with d\_k = 128 and d\_v = 256, attention at 4 and 9.
 
 **The four operations as they exist today**
 
@@ -183,6 +193,8 @@ The difference is the left-out terms plus the renormalisation of the kept ones, 
 p_D \le \frac{(N - K)\, e^{\,s_{(K)}}}{\sum_{i \in N_K} e^{\,s_i}}
 ```
 
+On Olmicro 275M this bound exceeded 1 at K = 64 and 128, so it says nothing there. The results section has the measured mass and a proposed fix for flat heads.
+
 ### 2. Recurrent reads must not be truncated
 
 A bound exists, with w\_i = exp(G − g\_i) the slot weight and D the set of slots left out:
@@ -294,7 +306,7 @@ The training-free design needs no added position signal: Olmicro's attention is 
 3. Give the model elapsed time as text. Nothing in a restored state can reveal it.
 4. For trained variants, use the decay clock as a compressed logit bias, never raw, and try it before a learned bias over τ. The formula is in the trained-variants section.
 
-**Open test.** Probe whether token position can be decoded from Olmicro's attention keys. If it can, key similarity already carries temporal context, and retrieval by key inherits recency and contiguity for free.
+**Test result.** On Olmicro 275M the cosine between attention keys fell smoothly with distance in layer 4: 0.74 at one token, 0.48 at 16, 0.35 at 256 and 0.22 at 2,048. Retrieval by key therefore favours nearby slots with no added bias. Recurrent-layer keys were nearly flat beyond two tokens, so their recency lives in the decay clock.
 
 ## Moving search and storage into the sidecar
 
@@ -455,18 +467,97 @@ I found no published system that combines all four requirements: a per-layer sto
 
 The search was not exhaustive. It relied on web search, mostly of arXiv.
 
-## Open questions and first experiments
+## Results on Olmicro 275M
 
-The first four experiments need no training and decide whether the exact design is worth building.
+The exact design passes on real weights, and the top-K attention read does not hold at small K. The runs used wikitext-103 validation text in 32-bit floats on 2 December 2026; the figures come from the experiment files listed under Sources.
 
-1. **Confirm the gate form.** Read a\_t, b\_t and the key normalisation from the Olmicro code. The slot form holds either way; the constants in the error bounds change.
-2. **Measure α per head on real text.** This decides how much of each log can be collected and which heads accumulate error.
-3. **Measure left-out softmax mass against K, per attention head.** This sets K and the size of the hot tier.
-4. **Run the whole model through the sidecar.** Compare its logits with the unmodified model across values of K. This is the acceptance test.
-5. **Probe attention keys for token position.** A positive result means key similarity already carries temporal context.
-6. **Go past 64K tokens.** Olmicro's long-context stage stops there, so recurrent states beyond it are outside what training covered.
-7. **Choose the path for a weights change.** Either replay the raw log through the new weights to rebuild the sidecar, or train a reader on the new model, as the frozen-memory result suggests.
-8. **Re-derive the slot form for channel-wise decay.** Gated DeltaNet-2 uses it. The scalar clock would become a vector, and this note has not checked that case.
+| Experiment | Result | Reading |
+| --- | --- | --- |
+| Gate form, from the shipped code | a\_t = b\_t = β\_t, with β\_t in (0, 2) | Covered by the algebra |
+| α per head, 8,192 tokens | Head means run from 0.27 to 0.999994; 28 of 64 heads are below 0.92 and 18 are at 0.998 or above | Collection and error budgets must be set per head |
+| Left-out mass against K, 4,096 tokens | At K = 256 the median per head is 3% to 26% in layer 4 and 9% to 18% in layer 9 | A small K is unsafe |
+| Exact sidecar, 1,024 tokens | Top-1 agreement 1.000; largest logit difference 5 × 10^-5; slot rebuild within 2 × 10^-5 per layer | Same function as the unmodified model, in a single pass |
+| Position probe on keys, 8,192 tokens | Within-text R² of 0.92 on attention keys, negative on a second text | Contiguity confirmed; a position code is not shown |
+
+**Top-K attention reads with a hot tier of 64, against the exact path**
+
+| K | Top-1 agreement | Mean KL | Largest logit difference | Positions with nothing left out |
+| --- | --- | --- | --- | --- |
+| 64 | 0.980 | 1.9 × 10^-3 | 1.69 | 12% |
+| 128 | 0.990 | 6.8 × 10^-4 | 1.22 | 19% |
+| 256 | 0.993 | 1.4 × 10^-4 | 0.61 | 31% |
+| 512 | 1.000 | 7.4 × 10^-6 | 0.21 | 56% |
+
+The last column qualifies the K = 512 row. With 1,024 tokens, over half the positions had their whole history inside the read, so that row says little about longer threads.
+
+**What the scripts show about these runs**
+
+- **α per head** ran eight separate 1,024-token chunks with no state carried between them, so it measured eight cold starts and not one 8,192-token thread. It saved the arithmetic mean and the minimum only.
+- **Left-out mass** hard-codes the logit scale as 1/√d, while the acceptance test reads the scale from the model. It also ran in 16-bit floats. Its queries are the last 512 positions, so every read had about 3,600 to 4,100 slots.
+- **The acceptance test** ran the whole sequence in one forward pass with fresh stores. It did not test latest-request-only use: no request boundaries, no saved and restored stores, no carried convolution state.
+- **Top-1 flips are concentrated.** Counting only positions where something was left out, the flip rate was 2.2% at K = 64, 1.2% at K = 128 and 1.0% at K = 256.
+- **The position probe** discards the rank correlation on the second text, and its docstring describes a first-half to second-half split that the code does not run.
+
+### Four readings that differ from the findings file
+
+1. **Most slow heads can still be collected.** At a mean α of 0.9994, a slot's weight falls below 0.001 after about 12,000 tokens, so about 80% of a 64K log is collectable. Only three of 64 heads can collect nothing within 64K: L0h5, L1h5 and L1h4.
+2. **Few heads are steady retainers.** Of the 25 heads with a mean α of 0.99 or more, 14 have a minimum below 0.5: they hold, then flush on particular tokens. Only five heads never drop below 0.9, all in layers 0 to 2, and error accumulation is a risk for those five alone, because a flush also clears error. The arithmetic mean overstates retention; the mean of log α and a count of flushes describe a head better.
+3. **The bound on left-out mass is empty below K = 256.** Its largest value exceeded 1 at K = 64 and 128. It tightened from 11 times the measured mass at K = 64 to under 3 times at K = 512.
+4. **The probe shows temporal context, not a position code.** It was trained and tested on interleaved positions of one text, where slow topic drift alone predicts position. The second-text score cannot settle it either way, because R² penalises a constant offset between texts and the rank correlation there was not saved. The contiguity curve stands, and it is what retrieval needs.
+
+### Proposed fix: a tail summary for flat heads
+
+A flat head spreads mass over many slots, and that part of a softmax can be summarised from fixed-size running sums instead of being read slot by slot. Per attention head the sidecar keeps four means over all N slots: the mean key k̄, the mean value v̄, C as the mean of k kᵀ, and M as the mean of v kᵀ. For a scaled query q, with c the K-th largest logit:
+
+```latex
+\mu = q^\top \bar{k}, \qquad \sigma^2 = q^\top C\, q - \mu^2, \qquad \kappa = M q - \mu\, \bar{v}, \qquad z = \frac{c - \mu - \sigma^2}{\sigma}
+```
+
+```latex
+Z_D = N e^{\mu + \sigma^2/2}\, \Phi(z), \qquad n_D = N e^{\mu + \sigma^2/2} \left[ \bar{v}\, \Phi(z) + \kappa \left( \Phi(z) - \frac{\varphi(z)}{\sigma} \right) \right]
+```
+
+```latex
+\hat{o} = \frac{\sum_{i \in N_K} e^{s_i} v_i + n_D}{\sum_{i \in N_K} e^{s_i} + Z_D}
+```
+
+This treats the left-out logits as a Gaussian cut off at c, with values linear in the logit; Φ and φ are the standard normal distribution and density. The read stays fixed-size, at the cost of one more matrix product per head.
+
+| Left-out mass | K | Top-K only | With tail summary |
+| --- | --- | --- | --- |
+| 0.37 | 64 | 0.127 | 0.021 |
+| 0.26 | 128 | 0.081 | 0.013 |
+| 0.16 | 256 | 0.046 | 0.007 |
+
+Values are the median relative error of the attention output on 4,096 synthetic slots with a mean key cosine of 0.30. The synthetic logits are Gaussian by construction, so this is the favourable case and real heads may gain less. Two simpler variants did not work: a mean-only tail gave little gain, and an uncut Gaussian made the error worse. The idea is a sparse-plus-low-rank read, a combination [Scatterbrain](https://www.arxiv.org/abs/2110.15343) found better than either part alone.
+
+## Open questions and next experiments
+
+Five of the eight questions now have an answer from Olmicro 275M.
+
+| Question | Status |
+| --- | --- |
+| Gate form | Closed |
+| α per head on real text | Closed; add the mean of log α and flush counts |
+| Left-out softmax mass against K | Closed, negative |
+| Whole model through the sidecar | Exact path passed; top-K needs a longer test |
+| Position in attention keys | Contiguity confirmed; position code open |
+| Past 64K tokens | Running |
+| Path for a weights change | Open |
+| Slot form under channel-wise decay | Open |
+
+**Next experiments, in order**
+
+1. **Latest-request-only acceptance test.** Split the sequence into several requests. Between them, save the stores and the convolution state to disk and reload them. Compare logits with the single-pass reference. This is the design's central claim and it is untested.
+2. **Tail summary on layers 4 and 9.** Measure output error and end-to-end logits at K = 64, 128 and 256, against top-K alone.
+3. **Left-out mass against thread length at fixed K.** Run from 1K to 64K tokens with the model's own logit scale, in 32-bit floats.
+4. **Acceptance test at 8K and 32K tokens.** At 1,024 tokens too many positions are read whole.
+5. **Rebuild error against thread length in 32-bit floats.** It was 2 × 10^-5 at 1,024 tokens. If it grows, the sidecar should hold S in 64-bit.
+6. **α on one continuous thread.** Carry state across chunks, and save the mean of log α and the count of flushes per head.
+7. **Position probe, repaired.** Save the rank correlation on the second text, add a first-half to second-half split, and train on many texts.
+8. **Past 64K tokens, redesigned.** Vary the distance from needle to query, place every fact at every depth, add a run with no needle, and compare the same text before and after the horizon.
+9. **Path for a weights change.** Either replay the raw log through the new weights, or train a reader on the new model.
+10. **Slot form under channel-wise decay.** Gated DeltaNet-2 uses it, and the scalar clock would become a vector.
 
 ## Sources
 
@@ -494,6 +585,8 @@ The first four experiments need no training and decide whether the exact design 
 - [Frozen Memory Is Not Enough](https://arxiv.org/pdf/2608.17050v4), Li et al.
 - [Hopfield Networks is All You Need](https://arxiv.org/abs/2008.02217), Ramsauer et al.
 
+* [Scatterbrain: Unifying Sparse and Low-rank Attention Approximation](https://www.arxiv.org/abs/2110.15343), Chen et al.
+
 **Recency, order and position**
 
 - [Transformer Language Models without Positional Encodings Still Learn Positional Information](https://arxiv.org/abs/2203.16634v2), Haviv et al.
@@ -503,4 +596,8 @@ The first four experiments need no training and decide whether the exact design 
 
 **Numerical checks**
 
-The tables come from a numpy script written for this note, run with synthetic gates and random unit keys. It is attached in the chat as sidecar\_check.py.
+The synthetic tables come from sidecar\_check.py, a numpy script written for this note with eight checks. It is attached in the chat.
+
+**Olmicro 275M experiments**
+
+The measured results come from the author's experiment files of 2 December 2026: FINDINGS.md, exp2\_alpha\_per\_head.json, exp3\_topk\_mass.json, exp4\_acceptance.json and exp5\_position\_probe.json.
