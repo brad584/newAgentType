@@ -1,0 +1,2906 @@
+{
+  "events": [
+    {
+      "fact": 0,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.045213947693506874,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.017250541183683608,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03607933796369112,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03662409232212947,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04294485770739042,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04422141038454496,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05503875348303053,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.056540853447384305,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03940121995078193,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.021636371811230976,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.042326697936424844,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.039236829831049994,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.058914202451705935,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04753985404968262,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05954370233747694,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.054425564077165395,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05004677176475525,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03807256122430166,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "update",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04559082984924316,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03678542077541351,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.061356676949395075,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.0501236981815762,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.025335850623937752,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.02203185512469365,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.030925835554416362,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03315145923541142,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04946317937639025,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.044157200389438205,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04715029067463345,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.046856976217693753,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04145572277215811,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.036131361356148355,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04578886032104492,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.052551692724227904,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05839269028769599,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.06573828061421712,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04706120491027832,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03735720614592234,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "restate",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0401613712310791,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04503547847270965,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.040119164519839816,
+          "novel_to_early_subj": 0.020510562592082553
+        },
+        "9": {
+          "matched_to_early_subj": 0.044356723626454674,
+          "novel_to_early_subj": 0.016850355598661635
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03619923499914316,
+          "novel_to_early_subj": 0.012102540868979234
+        },
+        "9": {
+          "matched_to_early_subj": 0.027155344302837666,
+          "novel_to_early_subj": 0.008852207889923682
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 10,
+      "n_novel": 3,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05227021529124333,
+          "novel_to_early_subj": 0.02139194653584407
+        },
+        "9": {
+          "matched_to_early_subj": 0.04882922080846933,
+          "novel_to_early_subj": 0.018322451756550714
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.046575052870644465,
+          "novel_to_early_subj": 0.02879600723584493
+        },
+        "9": {
+          "matched_to_early_subj": 0.03794307841195001,
+          "novel_to_early_subj": 0.02058290441830953
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03051674034860399,
+          "novel_to_early_subj": 0.01085864007472992
+        },
+        "9": {
+          "matched_to_early_subj": 0.036932196882036,
+          "novel_to_early_subj": 0.008210352725452848
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.029064373328135565,
+          "novel_to_early_subj": 0.011906378544293918
+        },
+        "9": {
+          "matched_to_early_subj": 0.02532754036096426,
+          "novel_to_early_subj": 0.005933710015737093
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.026340335607528687,
+          "novel_to_early_subj": 0.005066663026809692
+        },
+        "9": {
+          "matched_to_early_subj": 0.03374063968658447,
+          "novel_to_early_subj": 0.010570620000362397
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04268115096622043,
+          "novel_to_early_subj": 0.022121578454971313
+        },
+        "9": {
+          "matched_to_early_subj": 0.05116618673006693,
+          "novel_to_early_subj": 0.026083545552359685
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.045296634236971535,
+          "novel_to_early_subj": 0.018081371982892353
+        },
+        "9": {
+          "matched_to_early_subj": 0.04581898947556814,
+          "novel_to_early_subj": 0.026981803278128307
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "attr",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.033857136964797974,
+          "novel_to_early_subj": 0.020091195404529572
+        },
+        "9": {
+          "matched_to_early_subj": 0.047145652770996097,
+          "novel_to_early_subj": 0.026241689920425415
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05041762193044027,
+          "novel_to_early_subj": 0.06342989868587917
+        },
+        "9": {
+          "matched_to_early_subj": 0.03727779123518202,
+          "novel_to_early_subj": 0.06515679756800334
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.029847562313079834,
+          "novel_to_early_subj": 0.0365200569996467
+        },
+        "9": {
+          "matched_to_early_subj": 0.03214890911028935,
+          "novel_to_early_subj": 0.03968729422642635
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03851527892626249,
+          "novel_to_early_subj": 0.014734890598517198
+        },
+        "9": {
+          "matched_to_early_subj": 0.03769789980008052,
+          "novel_to_early_subj": 0.02471603797032283
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04979179302851359,
+          "novel_to_early_subj": 0.05683137310875787
+        },
+        "9": {
+          "matched_to_early_subj": 0.03215932514932421,
+          "novel_to_early_subj": 0.052956067853503756
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04586636688974169,
+          "novel_to_early_subj": 0.05085002051459418
+        },
+        "9": {
+          "matched_to_early_subj": 0.043388813734054565,
+          "novel_to_early_subj": 0.04824311865700616
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04628214469322792,
+          "novel_to_early_subj": 0.04681187868118286
+        },
+        "9": {
+          "matched_to_early_subj": 0.036664529488636896,
+          "novel_to_early_subj": 0.04731458884019118
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05134977102279663,
+          "novel_to_early_subj": 0.050569385290145874
+        },
+        "9": {
+          "matched_to_early_subj": 0.04845237731933594,
+          "novel_to_early_subj": 0.06283088326454163
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0565032164255778,
+          "novel_to_early_subj": 0.037378953562842474
+        },
+        "9": {
+          "matched_to_early_subj": 0.05617472860548231,
+          "novel_to_early_subj": 0.052582873238457575
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0437949001789093,
+          "novel_to_early_subj": 0.06444733341534932
+        },
+        "9": {
+          "matched_to_early_subj": 0.03615980098644892,
+          "novel_to_early_subj": 0.05359813570976257
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "nearmiss",
+      "gap1": 64,
+      "n_subj": 11,
+      "n_matched": 9,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04053622484207153,
+          "novel_to_early_subj": 0.028700438141822816
+        },
+        "9": {
+          "matched_to_early_subj": 0.045090749859809875,
+          "novel_to_early_subj": 0.03483307957649231
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03395703434944153,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03546350532107883,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.025103786816963784,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.01988383210622347,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03582182297339806,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03359799201671894,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04968017008569506,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.051161895195643105,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04348801573117574,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.040950659248563975,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03856860674344576,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.02649165804569538,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04221921861171722,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03525669276714325,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05702057811948988,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.06651914781994289,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.035707334677378334,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03393226365248362,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "update",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03404840528964996,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04674284458160401,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.06268313858244154,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.056896984577178955,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.028015556243749764,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03497201204299927,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03976390453485342,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04056359254396879,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.05081266164779663,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.05622995562023587,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04627071817715963,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.043644315666622586,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04147001413198618,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03276666540365953,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.044163838028907776,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.037254491448402406,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04268518090248108,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.036062277025646634,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04728079835573832,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04468766848246256,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "restate",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.039275172352790835,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.041927433013916014,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03682565026813083,
+          "novel_to_early_subj": 0.012480491565333473
+        },
+        "9": {
+          "matched_to_early_subj": 0.03263025482495626,
+          "novel_to_early_subj": 0.0017714353485239877
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022416050617511455,
+          "novel_to_early_subj": 0.006955664318341475
+        },
+        "9": {
+          "matched_to_early_subj": 0.022421580094557542,
+          "novel_to_early_subj": 0.011998682067944454
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 10,
+      "n_novel": 3,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.050945479136246904,
+          "novel_to_early_subj": 0.020004545266811665
+        },
+        "9": {
+          "matched_to_early_subj": 0.04000237813362709,
+          "novel_to_early_subj": 0.010174320294306828
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.045491695404052734,
+          "novel_to_early_subj": 0.020592143138249714
+        },
+        "9": {
+          "matched_to_early_subj": 0.03839848438898722,
+          "novel_to_early_subj": 0.009248241782188416
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.015494997302691141,
+          "novel_to_early_subj": 0.0014648032892081472
+        },
+        "9": {
+          "matched_to_early_subj": 0.010910138487815857,
+          "novel_to_early_subj": 0.0005162224794427553
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.020400579159076396,
+          "novel_to_early_subj": 0.002005781261966779
+        },
+        "9": {
+          "matched_to_early_subj": 0.015923252472510703,
+          "novel_to_early_subj": 0.0023328008560033944
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.008280381560325623,
+          "novel_to_early_subj": 0.0007730216253548861
+        },
+        "9": {
+          "matched_to_early_subj": 0.0062496807426214215,
+          "novel_to_early_subj": 0.00019205018179491162
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.032366673151652016,
+          "novel_to_early_subj": 0.020382907655504014
+        },
+        "9": {
+          "matched_to_early_subj": 0.0471093323495653,
+          "novel_to_early_subj": 0.033609347210990057
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.039568821589152016,
+          "novel_to_early_subj": 0.01250858356555303
+        },
+        "9": {
+          "matched_to_early_subj": 0.038857209185759224,
+          "novel_to_early_subj": 0.025663187106450398
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "attr",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.026076066493988036,
+          "novel_to_early_subj": 0.011552231013774871
+        },
+        "9": {
+          "matched_to_early_subj": 0.029803630709648133,
+          "novel_to_early_subj": 0.004213390126824379
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.038648088773091636,
+          "novel_to_early_subj": 0.02807119819853041
+        },
+        "9": {
+          "matched_to_early_subj": 0.027617812156677246,
+          "novel_to_early_subj": 0.03230247563785977
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.023895905568049505,
+          "novel_to_early_subj": 0.019929285232837383
+        },
+        "9": {
+          "matched_to_early_subj": 0.023478778508993294,
+          "novel_to_early_subj": 0.02125066977280837
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03179394281827486,
+          "novel_to_early_subj": 0.0126992418215825
+        },
+        "9": {
+          "matched_to_early_subj": 0.031545088841364935,
+          "novel_to_early_subj": 0.021053126225104697
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.046788818306393094,
+          "novel_to_early_subj": 0.047153986162609525
+        },
+        "9": {
+          "matched_to_early_subj": 0.035410530037350126,
+          "novel_to_early_subj": 0.04124412933985392
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03998925950792101,
+          "novel_to_early_subj": 0.03014594316482544
+        },
+        "9": {
+          "matched_to_early_subj": 0.030603475040859647,
+          "novel_to_early_subj": 0.03968831565645006
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04931605320710402,
+          "novel_to_early_subj": 0.05015893165881817
+        },
+        "9": {
+          "matched_to_early_subj": 0.0443721184363732,
+          "novel_to_early_subj": 0.057492577112638034
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04160336852073669,
+          "novel_to_early_subj": 0.04702275395393372
+        },
+        "9": {
+          "matched_to_early_subj": 0.0413306713104248,
+          "novel_to_early_subj": 0.06157573461532593
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.048523936006757945,
+          "novel_to_early_subj": 0.02999813689125909
+        },
+        "9": {
+          "matched_to_early_subj": 0.04692837927076551,
+          "novel_to_early_subj": 0.034912708732816905
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.040400899946689606,
+          "novel_to_early_subj": 0.054622928301493325
+        },
+        "9": {
+          "matched_to_early_subj": 0.019293370346228283,
+          "novel_to_early_subj": 0.04120494922002157
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "nearmiss",
+      "gap1": 1024,
+      "n_subj": 11,
+      "n_matched": 9,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03891264498233795,
+          "novel_to_early_subj": 0.02798972725868225
+        },
+        "9": {
+          "matched_to_early_subj": 0.03843162953853607,
+          "novel_to_early_subj": 0.03565105199813843
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04118346174558004,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03980044855011834,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.012551037164834829,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.02025685631311857,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.024011031939433172,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.023956734400529128,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.038773159186045326,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04680752423074511,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0210655497180091,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03144849340120951,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02042338939813467,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.030576137396005485,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.028134775161743165,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04496903121471405,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04163902666833666,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03841166032685174,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.028501170376936596,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.032058517138163246,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "update",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.019963353872299194,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.023074765503406525,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02011071311102973,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.018056165840890672,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.027349549990433913,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.022046279448729295,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.017163355763141926,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.0297715961933136,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03990821043650309,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.047903461588753596,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04012647602293226,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.035383121834860906,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.026832213768592246,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.030032655367484458,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02298896312713623,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.048707515001297,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.031171205970976088,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.02893974052535163,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.032348779340585075,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04057825356721878,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "restate",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03212110996246338,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.046318608522415164,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01819113890329997,
+          "novel_to_early_subj": 0.0025702164404922062
+        },
+        "9": {
+          "matched_to_early_subj": 0.01440585321850247,
+          "novel_to_early_subj": 0.0003607584060066276
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.020169345232156608,
+          "novel_to_early_subj": 0.0028794545393723706
+        },
+        "9": {
+          "matched_to_early_subj": 0.023290819846666776,
+          "novel_to_early_subj": 0.01788128797824566
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 10,
+      "n_novel": 3,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03756503416941716,
+          "novel_to_early_subj": 0.01051123096392705
+        },
+        "9": {
+          "matched_to_early_subj": 0.029700760657970723,
+          "novel_to_early_subj": 0.020370948773164015
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.024966625703705683,
+          "novel_to_early_subj": 0.009769245982170105
+        },
+        "9": {
+          "matched_to_early_subj": 0.02790606353018019,
+          "novel_to_early_subj": 0.0046283528208732605
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01221851838959588,
+          "novel_to_early_subj": 0.0011697772683368789
+        },
+        "9": {
+          "matched_to_early_subj": 0.019934066467814975,
+          "novel_to_early_subj": 6.432734921367632e-05
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.011185469535680918,
+          "novel_to_early_subj": 0.0013576635661033483
+        },
+        "9": {
+          "matched_to_early_subj": 0.015764062221233662,
+          "novel_to_early_subj": 0.00016126547080393022
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01760784536600113,
+          "novel_to_early_subj": 0.0037102676928043366
+        },
+        "9": {
+          "matched_to_early_subj": 0.019757506251335145,
+          "novel_to_early_subj": 0.001072016917169094
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03840898805194431,
+          "novel_to_early_subj": 0.029162062538994685
+        },
+        "9": {
+          "matched_to_early_subj": 0.03847991426785787,
+          "novel_to_early_subj": 0.023319751024246216
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.032305228213469185,
+          "novel_to_early_subj": 0.009067113821705183
+        },
+        "9": {
+          "matched_to_early_subj": 0.02901258071263631,
+          "novel_to_early_subj": 0.014167586962381998
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "attr",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.029318732023239136,
+          "novel_to_early_subj": 0.009292248636484146
+        },
+        "9": {
+          "matched_to_early_subj": 0.03187333345413208,
+          "novel_to_early_subj": 0.0018598459661006927
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.038420680496427745,
+          "novel_to_early_subj": 0.03376719024446276
+        },
+        "9": {
+          "matched_to_early_subj": 0.03092421094576518,
+          "novel_to_early_subj": 0.04450922211011251
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01904547902253958,
+          "novel_to_early_subj": 0.015489468207726112
+        },
+        "9": {
+          "matched_to_early_subj": 0.020925707541979276,
+          "novel_to_early_subj": 0.015367114773163429
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02701849203843337,
+          "novel_to_early_subj": 0.008216318029623765
+        },
+        "9": {
+          "matched_to_early_subj": 0.034812361001968384,
+          "novel_to_early_subj": 0.025148093700408936
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02947647704018487,
+          "novel_to_early_subj": 0.020471971895959642
+        },
+        "9": {
+          "matched_to_early_subj": 0.0390998919804891,
+          "novel_to_early_subj": 0.04331062237421671
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.009520885017183092,
+          "novel_to_early_subj": 0.014637334479226006
+        },
+        "9": {
+          "matched_to_early_subj": 0.012107133865356445,
+          "novel_to_early_subj": 0.008658436437447866
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02785106347157405,
+          "novel_to_early_subj": 0.021815393979732808
+        },
+        "9": {
+          "matched_to_early_subj": 0.021535960527566764,
+          "novel_to_early_subj": 0.03621134620446425
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.031202515959739684,
+          "novel_to_early_subj": 0.02917720377445221
+        },
+        "9": {
+          "matched_to_early_subj": 0.03832377195358276,
+          "novel_to_early_subj": 0.0502663254737854
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03213749991522895,
+          "novel_to_early_subj": 0.01121995598077774
+        },
+        "9": {
+          "matched_to_early_subj": 0.0318812992837694,
+          "novel_to_early_subj": 0.04380670189857483
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0249421422680219,
+          "novel_to_early_subj": 0.04476605852444967
+        },
+        "9": {
+          "matched_to_early_subj": 0.028108800450960796,
+          "novel_to_early_subj": 0.0530092716217041
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "nearmiss",
+      "gap1": 8192,
+      "n_subj": 11,
+      "n_matched": 9,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.020372083783149718,
+          "novel_to_early_subj": 0.02059671878814697
+        },
+        "9": {
+          "matched_to_early_subj": 0.03843388557434082,
+          "novel_to_early_subj": 0.04396516382694245
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.024002646406491596,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.0017886203196313647,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01626648811193613,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.023330541757436898,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022689147637440607,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.021927503439096305,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.04002991318702698,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04251024458143446,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.017058928807576496,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.01388692855834961,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01239192600433643,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.015084986503307637,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.027327707409858702,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.04064318835735321,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.032920635408825345,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03543360034624735,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.021486120919386547,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.005067239825924237,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "update",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.027309495210647582,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.033814287185668944,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022315894563992817,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.017435721225208707,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.016820826209508456,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.023283742941342868,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.019489950858629666,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.02087666208927448,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.028853211137983534,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03947886824607849,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.020834237337112427,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.0314355558819241,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 13,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.025187719326752882,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.028339922428131104,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02391635924577713,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03943044245243073,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 9,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02996399998664856,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.010408124162091149,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 12,
+      "n_matched": 12,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022827958067258198,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03637991348902384,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "restate",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 10,
+      "n_novel": 0,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.013827817142009735,
+          "novel_to_early_subj": null
+        },
+        "9": {
+          "matched_to_early_subj": 0.03457794189453125,
+          "novel_to_early_subj": null
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01768817173110114,
+          "novel_to_early_subj": 2.2359127696189615e-05
+        },
+        "9": {
+          "matched_to_early_subj": 0.009149394929409027,
+          "novel_to_early_subj": 3.3790901296823804e-06
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.011198724691684429,
+          "novel_to_early_subj": 0.0016886782474242724
+        },
+        "9": {
+          "matched_to_early_subj": 0.017051749504529513,
+          "novel_to_early_subj": 0.011785885462394128
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 10,
+      "n_novel": 3,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.026521327403875496,
+          "novel_to_early_subj": 0.0020945844455407215
+        },
+        "9": {
+          "matched_to_early_subj": 0.031932523617377646,
+          "novel_to_early_subj": 0.007883933301155385
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.015950587060716417,
+          "novel_to_early_subj": 0.0009277767191330591
+        },
+        "9": {
+          "matched_to_early_subj": 0.02344149351119995,
+          "novel_to_early_subj": 0.001198890515499645
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.006782674954997169,
+          "novel_to_early_subj": 0.0003109774034884241
+        },
+        "9": {
+          "matched_to_early_subj": 0.003227086530791389,
+          "novel_to_early_subj": 2.928749381680973e-06
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.010821117804600643,
+          "novel_to_early_subj": 9.613091914126507e-05
+        },
+        "9": {
+          "matched_to_early_subj": 0.007779443493256202,
+          "novel_to_early_subj": 1.1999269750399086e-05
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.009218941628932952,
+          "novel_to_early_subj": 0.00042315837927162645
+        },
+        "9": {
+          "matched_to_early_subj": 0.01250489056110382,
+          "novel_to_early_subj": 0.00011049271561205387
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.02917031447092692,
+          "novel_to_early_subj": 0.014346602890226576
+        },
+        "9": {
+          "matched_to_early_subj": 0.03989177942276001,
+          "novel_to_early_subj": 0.016113632255130343
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.014864577601353327,
+          "novel_to_early_subj": 0.00033563685913880664
+        },
+        "9": {
+          "matched_to_early_subj": 0.013284686952829361,
+          "novel_to_early_subj": 0.00016879856896897158
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "attr",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01759590208530426,
+          "novel_to_early_subj": 0.009474697709083556
+        },
+        "9": {
+          "matched_to_early_subj": 0.026141148805618287,
+          "novel_to_early_subj": 0.008967033773660659
+        }
+      }
+    },
+    {
+      "fact": 0,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 7,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0173441254430347,
+          "novel_to_early_subj": 0.014664891693327162
+        },
+        "9": {
+          "matched_to_early_subj": 0.012025283442603217,
+          "novel_to_early_subj": 0.020677000284194946
+        }
+      }
+    },
+    {
+      "fact": 1,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 12,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0065902763834366435,
+          "novel_to_early_subj": 0.0016310182041846789
+        },
+        "9": {
+          "matched_to_early_subj": 0.011107820730942946,
+          "novel_to_early_subj": 0.0024273255123541905
+        }
+      }
+    },
+    {
+      "fact": 2,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 13,
+      "n_matched": 11,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022992411485085122,
+          "novel_to_early_subj": 0.006419427119768583
+        },
+        "9": {
+          "matched_to_early_subj": 0.019344004300924447,
+          "novel_to_early_subj": 0.010982903150411753
+        }
+      }
+    },
+    {
+      "fact": 3,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 9,
+      "n_matched": 8,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.033905473020341664,
+          "novel_to_early_subj": 0.022449202007717557
+        },
+        "9": {
+          "matched_to_early_subj": 0.04512849450111389,
+          "novel_to_early_subj": 0.05567222833633423
+        }
+      }
+    },
+    {
+      "fact": 4,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.03966368569268121,
+          "novel_to_early_subj": 0.029321054617563885
+        },
+        "9": {
+          "matched_to_early_subj": 0.038628339767456055,
+          "novel_to_early_subj": 0.04038201106919183
+        }
+      }
+    },
+    {
+      "fact": 5,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.01408921296779926,
+          "novel_to_early_subj": 0.00924607079762679
+        },
+        "9": {
+          "matched_to_early_subj": 0.014087453484535217,
+          "novel_to_early_subj": 0.035578209620255694
+        }
+      }
+    },
+    {
+      "fact": 6,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 9,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.0170155793428421,
+          "novel_to_early_subj": 0.00784894973039627
+        },
+        "9": {
+          "matched_to_early_subj": 0.03400956392288208,
+          "novel_to_early_subj": 0.04748842716217041
+        }
+      }
+    },
+    {
+      "fact": 7,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 10,
+      "n_matched": 8,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.025190485848320857,
+          "novel_to_early_subj": 0.010305099189281464
+        },
+        "9": {
+          "matched_to_early_subj": 0.027857621510823567,
+          "novel_to_early_subj": 0.026199524601300556
+        }
+      }
+    },
+    {
+      "fact": 8,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 12,
+      "n_matched": 11,
+      "n_novel": 1,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.022116661071777344,
+          "novel_to_early_subj": 0.03910292685031891
+        },
+        "9": {
+          "matched_to_early_subj": 0.018079886833826702,
+          "novel_to_early_subj": 0.032680414617061615
+        }
+      }
+    },
+    {
+      "fact": 9,
+      "class": "nearmiss",
+      "gap1": 32768,
+      "n_subj": 11,
+      "n_matched": 9,
+      "n_novel": 2,
+      "layers": {
+        "4": {
+          "matched_to_early_subj": 0.011738458275794983,
+          "novel_to_early_subj": 0.009063845872879029
+        },
+        "9": {
+          "matched_to_early_subj": 0.024162037670612334,
+          "novel_to_early_subj": 0.02667366564273834
+        }
+      }
+    }
+  ],
+  "meta": {
+    "n_facts": 10,
+    "gaps1": [
+      64,
+      1024,
+      8192,
+      32768
+    ],
+    "classes": [
+      "update",
+      "restate",
+      "attr",
+      "nearmiss"
+    ],
+    "dtype": "float32",
+    "quick": false,
+    "attn_layers": [
+      4,
+      9
+    ],
+    "corpus": "wikitext-103-raw-v1 train, disjoint per thread"
+  }
+}

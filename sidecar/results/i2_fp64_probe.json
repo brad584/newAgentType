@@ -1,0 +1,26 @@
+{
+  "cell": [
+    1024,
+    1024
+  ],
+  "fact": 11,
+  "arm": "retire_all",
+  "fp32_end_to_end_diff_this_case": 0.001462,
+  "layers": {
+    "4": {
+      "fp32_read_diff": 2.384185791015625e-07,
+      "fp64_read_diff": 4.440892098500626e-16,
+      "n_slots": 3303,
+      "n_doomed": 472
+    },
+    "9": {
+      "fp32_read_diff": 1.1920928955078125e-07,
+      "fp64_read_diff": 2.220446049250313e-16,
+      "n_slots": 3303,
+      "n_doomed": 472
+    }
+  },
+  "worst_fp32_read_diff": 2.384185791015625e-07,
+  "worst_fp64_read_diff": 4.440892098500626e-16,
+  "rounding_noise_confirmed": true
+}

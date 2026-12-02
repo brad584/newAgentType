@@ -892,10 +892,22 @@ per-thread newer-wins, not one number:
 
 A cell is ONE thread, not 30 independent trials — exp19's "30 facts" and exp18's
 "seven of eight cells significantly below chance" both overstated the evidence.
-The DIRECTION is stable (every gap2≥8K cell is <0.5 on every thread; short-range
-cells are high), but the magnitude swings by ±0.3 between fillers. The exp18/19
-baselines for the same cell disagreed (32K/32K: 0.23 vs 0.63) for exactly this
-reason.
+The DIRECTION is stable on the MEAN (every gap2≥8K cell averages <0.5; short-range
+cells are high), but the magnitude swings by ±0.3 between fillers, and it is NOT
+stable per-thread: (32K,32K) has a thread at 0.73 and (8K,32K) one at 0.67, both
+above chance. The exp18/19 baselines for the same cell disagreed (32K/32K: 0.23
+vs 0.63) for exactly this reason.
+
+**CAVEAT (post-hoc, 2026-12-02): the three threads are NOT independent across
+cells.** `foff = t * per_thread + 1024` carries no cell index, so thread *t* uses
+the SAME filler text in all eight cells (confirmed: thread_len is identical across
+cells for each t). The `4096 * len(cells)` term in `per_thread` reserves room for
+per-cell offsets that nothing consumes. The run therefore has **three filler draws
+in total, not 24** — a cell's three threads are the same three fillers everywhere.
+Thread 1 is the highest baseline in all three large-gap cells quoted above (0.73,
+0.67, 0.20), which is consistent with a filler effect rather than three
+independent samples. The per-thread spread is real but its effective sample size
+is 3, not 24. Exp21 must index the filler cursor by (cell, thread).
 
 **2. The proposed table form (keep old keys, swap only values) — WORKS, and beats
 replay.** Exp19's redirect overwrote keys AND values (the new statement appearing
@@ -930,15 +942,58 @@ strongly-failing cell the warm-written new slots score LOWER:
 | (1024,32768) | −0.69 | — |
 
 Reading the update with the old value in view shifts the new entry's address AWAY
-from the question's query — exactly the proposed mechanism. (The two large-gap1
-cells flip sign, +0.15/+0.74, and are also the least-failing; noted, not yet
-explained.)
+from the question's query — exactly the proposed mechanism.
 
-**4. Recurrent-clear control — PASSES.** Single-statement threads, close question
-(gap2=64): clearing all GDN states leaves retrieval intact — rank stays 1 and the
-stated value's logprob is unchanged (|Δlp| ≤ 0.6) on all 10 facts. So exp19's
-0.87 → 0.23 collapse is a genuine recurrent-recency effect, not damage from the
-clearing itself.
+**The sign flip at large gap1 is now EXPLAINED — two mechanisms, split by layer.**
+The two large-gap1 cells flip sign (+0.15/+0.74 pooled) and are also the
+least-failing. Splitting `coldwarm` by attention layer (no rerun; the per-layer qk
+was already stored) resolves it. Mean qk(warm − cold) per layer:
+
+| cell | L4 shift | L4 warm<cold | L9 shift | L9 warm<cold |
+|---|---|---|---|---|
+| (64,8192) | −1.61 | 88/90 | −0.86 | 87/90 |
+| (64,32768) | −1.37 | 87/90 | −0.83 | 85/90 |
+| (1024,8192) | −0.97 | 89/90 | −0.66 | 85/90 |
+| (1024,32768) | −0.82 | 89/90 | −0.56 | 77/90 |
+| (8192,32768) | −0.06 | 66/90 | **+0.36** | 29/90 |
+| (32768,32768) | −0.03 | 86/90 | **+1.52** | 0/90 |
+
+Layer 4's shift collapses to ~0 as gap1 grows (−1.61 → −0.03); layer 9's goes
+POSITIVE (+1.52 at (32K,32K), 0/90 samples warm<cold). This is the predicted
+signature of two mechanisms:
+
+- **Short gap1 — address shift (layer 4).** The recurrent layers (GDN 0–3) still
+  hold the old statement when the new one is written, so layer 4 writes the new
+  entry WARM and its keys move away from the question. A −1.23-nat shift cuts
+  attention weight to ~0.29×, about the 2:1 old/new mass measured in exp19.
+- **Long gap1 — plain competition (layer 9).** A head at α=0.998 retains ~1e-7
+  after 8,192 tokens, so by gap1=32K the GDN layers have flushed the old statement
+  and layer 4 writes the new entry nearly COLD — its shift vanishes (−0.03). Two
+  equally-addressed entries then compete with no recency signal, which is why
+  these cells fail LEAST but still fail. The positive layer-9 shift is consistent
+  with layer 9's keys depending on layer 4's read of the old statement, a read
+  that does not itself decay.
+
+**CAVEAT: the cold-vs-warm check has no null.** It scores one query against the
+new statement's slots in two threads — a clean key-side test, and the 175/180 is
+persuasive because the comparison is PAIRED within a thread. But nothing shows
+what the same subtraction gives on slots that should NOT move. Exp21 adds two
+controls: the same query against an equal-length FILLER span, and against ANOTHER
+fact's new statement. If the shift is specific to the queried fact's new entry,
+both nulls should sit near zero.
+
+**4. Recurrent-clear control — PASSES, but at the wrong distance.**
+Single-statement threads, close question (gap2=64): clearing all GDN states leaves
+retrieval intact — rank stays 1 and the stated value's logprob is unchanged
+(|Δlp| ≤ 0.6) on all 10 facts. So exp19's 0.87 → 0.23 collapse is a genuine
+recurrent-recency effect, not damage from the clearing itself.
+
+**CAVEAT:** the control places the statement ~1,088 tokens before the question
+(FILLER 256 + stmt + 1024 + 64), not 64. It shows clearing does not BREAK the
+model; it does NOT show what clearing COSTS a statement at the distance where the
+0.87→0.23 collapse was measured (gap2=64, statement immediately before the
+question). Exp21 re-runs the clear control with the statement at gap2=64 so the
+cost is measured at the collapse distance.
 
 **5. Per-fact retirement — WORKS.** Retiring only the queried fact's old statement
 (`retire_one`) gives newer-wins = 1.00 in every cell, with margin within ~1 nat of
@@ -953,6 +1008,761 @@ signal to work with.
 
 Full data in `exp20_u2_hardened.json` (per-cell × per-thread arms, per-fact
 margins, cold-vs-warm qk per fact/layer/thread, single-statement control).
+
+## Exp 21 (U2, causal) — transplant test, nulls, independent threads (2026-12-02)
+
+Follow-up to the exp20 review. Four fixes/tests in one run: (1) the causal
+key-transplant arm, (2) null controls for cold-vs-warm, (3) genuinely disjoint
+filler per (cell, thread) — exp20 reused the same 3 fillers in every cell,
+(4) the recurrent-clear control at the collapse distance (gap2=64), not ~1088.
+4 cells × 3 threads × 30 facts × 6 arms, fp32, wikitext train.
+
+**1. The transplant causal test CONFIRMS the two-mechanism reading.** Arm
+`transplant_L`: copy the replay thread's cold-written keys into the baseline
+thread's new-statement slots (positions align by construction), per layer.
+Prediction: if the warm address shift causes the failure, newer-wins moves
+TOWARDS 0.5 — not 1.0, because the old entry still competes.
+
+| cell | baseline | transplant L4 | transplant L9 | transplant both |
+|---|---|---|---|---|
+| (64,8192) | 0.17 | **0.49** | 0.10 | 0.36 |
+| (1024,8192) | 0.26 | **0.48** | 0.08 | 0.13 |
+| (8192,32768) | 0.22 | 0.22 (no change) | 0.01 | 0.01 |
+| (32768,32768) | 0.42 | 0.42 (no change) | 0.00 | 0.00 |
+
+- Short gap1: L4 transplant moves newer-wins to ~0.5 (margin −3.3 → −0.2 at
+  (64,8K)) — the address shift is CAUSAL for about half the deficit. It does not
+  reach 1.0: the remaining half is competition the key fix cannot remove (the old
+  entry keeps its own keys and mass). This is exactly the predicted signature.
+- Long gap1: L4 transplant changes NOTHING (per-thread wins identical to
+  baseline) — there is no L4 shift left to fix (exp20's −0.03). The residual
+  failure is addressless competition, confirming mechanism 2.
+- **L9 transplant is actively HARMFUL everywhere** (0.00–0.10; margins −4 to
+  −10.5). At long gap1 this is consistent with the cold-vs-warm data: L9's warm
+  keys score HIGHER (+1.9), so cold keys remove the new entry's only advantage.
+  At short gap1 the mean qk says cold L9 keys score higher (−0.93) yet the
+  transplant still hurts — mean qk is not a sufficient statistic for the softmax
+  competition (a plausible factor: transplanted keys are mismatched with the
+  baseline-written values in the same slots, corrupting the K–V binding). Flagged
+  as a residual, not explained.
+- `redirect_values` remains 1.00 in every cell (margin +27 to +30) — the fix side
+  is unaffected by any of this.
+
+**2. Cold-vs-warm nulls: the shift is content-specific but NOT fact-specific.**
+Same captured question query, four spans, warm-minus-cold per layer (mean over
+threads):
+
+| cell | L4 own_new | L4 other_new | L4 gap1_filler | L4 gap2_filler |
+|---|---|---|---|---|
+| (64,8192) | −1.54 | −1.60 | **+2.05** | −0.24 |
+| (1024,8192) | −0.97 | −1.03 | **+2.17** | −0.33 |
+| (8192,32768) | −0.11 | −0.20 | **+2.20** | −0.20 |
+| (32768,32768) | −0.03 | −0.05 | **+2.77** | −0.07 |
+
+| cell | L9 own_new | L9 other_new | L9 gap1_filler | L9 gap2_filler |
+|---|---|---|---|---|
+| (64,8192) | −0.93 | −1.58 | +1.82 | −0.27 |
+| (1024,8192) | −0.45 | −1.24 | +1.26 | −0.14 |
+| (8192,32768) | +0.51 | −0.26 | +1.95 | +0.32 |
+| (32768,32768) | **+1.93** | +1.30 | +2.52 | +0.76 |
+
+Readings:
+- The FILLER null passes in the strongest form: gap1 filler shifts POSITIVE
+  (+2.1 to +2.8 at L4) while statement slots shift negative. The warm-context
+  effect is not a uniform key-space drift; it is specific to statement content.
+- `other_new` ≈ `own_new` at short gap1 (−1.60 vs −1.54). Caveat: every fact in
+  the block is itself an update, so this null cannot separate fact-specific from
+  block-general. What it does show: the shift is UNIFORM across the new block —
+  writing statements with the old block in view shifts all of them, not a
+  targeted per-fact overwrite response. **(Resolved by exp22: the uniformity is
+  a repetition artefact of the copy-block layout — scattering the updates kills
+  the shift entirely.)**
+- At (32K,32K) L9, EVERYTHING is positive (own +1.93, other +1.30, filler +2.52)
+  — the long-gap1 L9 sign flip is a general warm-context drift at L9, not
+  fact-specific competition coding.
+
+**3. Independent threads.** With disjoint fillers per (cell, thread), baselines
+reproduce exp20's means within noise ((64,8K): 0.17 vs 0.12; (32K,32K): 0.42 vs
+0.38) but the per-thread outliers move — exp20's (8K,32K) t2=0.67 becomes 0.20,
+confirming it was a filler effect. The ±0.3 swing is between fillers, as claimed.
+
+**4. Recurrent-clear at the collapse distance — PASSES.** Single-statement
+threads with the statement 64 tokens before the question (the distance where
+exp19 measured 0.87→0.23): clearing all GDN states leaves rank 1 on 10/10 facts,
+mean Δlp +0.04 (at d=1024: 10/10, −0.03). Clearing costs nothing at the collapse
+distance, so exp19's collapse is specifically the loss of the new statement's
+recurrent recency advantage in the update competition — not general damage.
+
+**Net.** Mechanism 1 (warm address shift, layer 4, short gap1) is now causally
+confirmed and accounts for ~half the short-gap1 deficit; mechanism 2 (addressless
+competition, long gap1) is confirmed by the transplant's null effect there. The
+fix (value-swap redirect) is untouched. For the detector: the shift is uniform
+across a written block, so write-time signals should be evaluated per-statement,
+and the L9 warm drift at long gap1 means key-side counters are unreliable there —
+favoring the attention-write-pattern and surprisal signals over key geometry.
+
+Full data in `exp21_u2_causal.json` (per-cell × per-thread arms, per-fact rows,
+four-span cold-vs-warm per fact/layer/thread, clear control at both distances).
+
+## Exp 22 (U2, layout + L9) — the shift is a repetition artefact (2026-12-02)
+
+Two questions from the exp21 review. PART A: exp21's new block repeats the old
+block's 30 prefixes in the same order — is the "address shift" really
+copy-following across a near-duplicate block rather than per-fact update
+detection? PART B: why does the L9 cold-key transplant hurt at short gap1 —
+dilution (mean q·k hides the softmax) or binding mismatch (K and V computed
+together)? 4 layouts × 2 cells ((64,8K), (32K,32K)) × 3 disjoint threads, plus
+6-arm L9 diagnostics, fp32.
+
+**PART A — the shift IS mostly a layout artefact, and real-thread failure is
+milder.** Newer-wins (mean over threads) and L4 qk(warm−cold) on own slots:
+
+| cell | layout | baseline | transplant L4 | qk L4 own |
+|---|---|---|---|---|
+| (64,8192) | ordered (exp21 replication) | 0.18 | 0.52 | −1.51 |
+| (64,8192) | shuffled | 0.24 | 0.60 | −1.52 |
+| (64,8192) | scattered (updates singly through the gap) | **0.57** | 0.58 | **−0.05** |
+| (64,8192) | single (1 update, 29 restatements) | **0.67** | 0.83 | −1.21 |
+| (32768,32768) | ordered | 0.36 | 0.36 | −0.03 |
+| (32768,32768) | scattered | 0.44 | 0.44 | −0.00 |
+| (32768,32768) | single | **1.00** | 1.00 | −0.07 |
+
+- **Scattered kills the shift** (−1.51 → −0.05 at short gap1) and the baseline
+  failure with it (0.18 → 0.57). When updates arrive as single sentences among
+  unrelated text — the real-thread shape — there is no measurable warm address
+  shift and the model resolves about half the updates unaided.
+- **Shuffling does NOT kill the shift** (−1.52, baseline 0.24). Order is
+  irrelevant; the repetition of the 30 PREFIXES itself is what engages the
+  copy mechanism. Consistent with copy-following heads keyed on prefix content.
+- **Single keeps the shift** (−1.21) because the block still repeats all 30
+  prefixes (29 as restatements) — but the baseline is 0.67 anyway, and at
+  (32K,32K) a single update among restatements is resolved 100% unaided.
+- Transplant L4 still recovers ~half the ordered-layout deficit (0.18→0.52,
+  all three threads: 0.47/0.53/0.57 from 0.10/0.20/0.23 — exp21's "half" was
+  not one filler carrying the mean), but under scattered there is nothing left
+  to recover (0.57→0.58). **The exp21 "~50% from address shift" is a property
+  of the copy-block design; real-thread failure is mostly competition, and
+  competition alone fails less severely.**
+- Per-fact failures survive in realistic layouts: single at (64,8K) fails on
+  2/6 facts (u2 margin −0.7, u4 −6.8; transplant rescues u2 only) — fact-
+  specific, not layout-specific. Scattered per-fact wins show no consistent
+  distance gradient (corr(distance, margin) −0.41..+0.43 across threads).
+- `redirect_values` = 1.00 in EVERY layout and cell (margins +26 to +36). The
+  fix is layout-independent.
+
+**PART B — L9 transplant harm: NEITHER dilution NOR binding.** Diag arms at
+(64,8K), 3 threads × 30 facts:
+
+| arm | newer-wins | lp_old (t0f0) | lp_new (t0f0) | L9 mass own_new |
+|---|---|---|---|---|
+| baseline | 0.11 | −1.6 | −0.6 | 0.1947 |
+| transplant_l9 (block) | 0.04 | −0.6 | −2.4 | 0.1454 |
+| transplant_l9_kv | 0.03 | −0.7 | −2.3 | 0.1454 |
+| transplant_l9_own (queried fact only) | 0.03 | −0.6 | −2.4 | 0.1466 |
+| transplant_l9_own_kv | 0.02 | −0.7 | −2.3 | 0.1466 |
+
+- **Dilution refuted**: own-only transplant is exactly as harmful as block
+  transplant (identical lp values to 0.1 nat; other-fact mass unchanged at
+  0.067). Nothing is being pulled onto other facts' slots.
+- **Binding mismatch refuted**: adding the cold values changes almost nothing
+  (max |Δlp| 0.26 nats at (32K,32K); ~0.1 at short gap). The K–V pairing is
+  not the issue.
+- **What the decomposition shows instead**: the harm is two-sided — lp_old
+  RISES ~1 nat and lp_new FALLS 2–13 nats, even though the old statement's
+  slots are untouched.
+- **RETRACTED (review, 2026-12-02): the "recomputed query" explanation is
+  wrong.** L9 is the LAST layer: the question's L9 query is built by layers 0–8,
+  none of which reads L9's cache (GDN states never see it; L4 never sees it;
+  L9's own outputs at earlier question tokens go only to the logits). So in
+  every L9 arm the L9 query is bit-identical to baseline — and the same holds
+  for the edited layer generally (an L4 edit leaves L4's query fixed; only L9's
+  query moves). The exp20/21 frozen-query counterfactual was EXACT for the
+  layer being edited and overstated nothing there. That leaves a real
+  contradiction at (64,8K): with the query fixed, mean q·k said cold keys score
+  HIGHER on own_new (−0.86 warm−cold), yet lp_old gains ~1 nat and lp_new loses
+  2–13. Suspect: the mean averages over slots and heads while the softmax mass
+  sits in a few retrieval heads and specifically the value-token slots.
+  **(RESOLVED by exp23 Part A: exactly this — the mean-qk rise lands on prefix
+  and other-fact slots; L9's value-slot mass is flat under the transplant while
+  L4's shifts old→new.)** At (32K,32K) the common-drift story stands
+  independently: mass on
+  own_new collapses 0.2625 → 0.0625 — the transplanted slots lose the +1.9-nat
+  warm bonus every neighbour keeps.
+- L4 transplant raises L9 mass on own_new (0.1947 → 0.2234) without touching
+  L9. Reading (revised per review): NOT compensation — REINFORCEMENT. L4 now
+  pulls in more of the new value; L9's query is built partly from that read, so
+  L9 addresses the new slots better. One layer reinforces the next.
+
+**Net for the detector.** The key-geometry shift is a block-level repetition
+effect, not a per-fact update signal — DROP it as a detection signal, as the
+review proposed. U4's default thread design must be single-update and
+scattered layouts; a detector evaluated on ordered copy-blocks could learn to
+spot repeated blocks instead of updated facts. The per-fact signals that
+survive: the new statement's own attention pattern while being written, and
+value-token surprisal — neither depends on the copy-block layout. The fix side
+(value-swap redirect) is 1.00 in every layout, so none of this threatens the
+table.
+
+Full data in `exp22_u2_layout_l9.json` (per-thread layout arms with per-fact
+rows and coldwarm; diag arms with per-fact attention mass on own_old/own_new/
+other_new/prompt spans per layer).
+
+## Exp 23 — exact softmax resolves the L9 contradiction; scattered reference grid (2026-12-02)
+
+Four parts. The review correctly retracted exp22's "recomputed query" story: L9
+is the last layer, so editing its cache cannot change its query. Part A verifies
+this and resolves the resulting contradiction; Parts B–D rebuild the reference
+numbers on the scattered layout the review asked for.
+
+**PART A — the contradiction was the averaging, exactly as guessed.** Frozen
+baseline query (bit-identical across L9 arms — asserted 30/30; L4 edit changes
+only L9's query, 0/30, confirming the layer argument). Exact per-head softmax
+mass, warm vs cold keys, with the VALUE-token slot split from the PREFIX slots
+(value offset = common-prefix length of question and statement):
+
+| layer | span | warm mass | cold mass | verdict |
+|---|---|---|---|---|
+| L4 | own_new_VALUE | 0.0545 | **0.1375** | rises 2.5× |
+| L4 | own_old_VALUE | 0.1954 | 0.1332 | falls |
+| L9 | own_new_VALUE | 0.1086 | **0.1069** | FLAT |
+| L9 | own_new_PREFIX | 0.0175 | 0.0340 | rises (tiny) |
+| L9 | other_new (block) | 0.0589 | 0.1562 | dilution |
+| L9 | qk_own_new (mean) | 10.08 | 10.96 | **+0.88** |
+
+The mean q·k that exp20/21 reported (+0.88 at L9, "cold scores higher") is real
+but it lands on the PREFIX slots and, for the block transplant, on OTHER facts'
+new slots — NOT on the value-token slot that carries the answer. The exact
+value-slot mass at L9 is FLAT (0.1086 → 0.1069). At L4 the same transplant
+DOES shift value mass old→new (own_new 0.055→0.138, own_old 0.195→0.133).
+**That is why L4 transplant recovers ~half the deficit and L9 does nothing:**
+the averaging over prefix-dominated slots and over heads hid it. Per-head, the
+split is sharp — at L4 heads h2/h3/h5 each move +0.19/+0.19/+0.11 onto the new
+value slot; at L9 only h6 shifts old→new (own_old 0.407→0.311, own_new
+0.089→0.172) while the dominant old-retrieval heads h0/h2/h4 LOSE new-value
+mass. The review's guess ("the mass sits in a few heads and a few slots; the
+average hides it") is confirmed, refined to: it is specifically the value-token
+slot vs the prefix slots. "Out of distribution" is now an explanation, not just
+a description: the cold keys raise span-mean q·k but not value-slot mass at L9,
+so the retrieval read does not move.
+
+**PART B — there IS a strong lexical no-memory prior.** Old/new values scored
+with neither statement in the thread (filler only) give large fact-specific
+margins: fact0 +7.33, fact6 −7.28, fact10 +6.82, fact2 −5.81. So some raw
+"wins"/"losses" are the model preferring one value word regardless of memory.
+All Part D margins are reported prior-subtracted as well as raw. (u4 — the
+single-layout fact that resisted transplant at −6.8 — has prior margin +0.72,
+so its failure is NOT purely lexical; it is a genuine memory failure.)
+
+**PART C — the write-time attention signal is STRONG in the scattered layout.**
+During prefill, each new statement's own tokens attend to the OLD statement's
+slots far more densely than to other facts' old slots. Separation =
+density(own_old) / density(other_old), per fact:
+
+| cell | L4 sep (mean, min, max) | L9 sep (mean, min, max) |
+|---|---|---|
+| (64,8192) | 51 (14, 127) | 35 (12, 97) |
+| (32768,32768) | 77 (12, 203) | 41 (7, 148) |
+
+Even the worst fact separates 7–20×. The new statement looks back at the exact
+old statement it supersedes while being written, at BOTH attention layers, and
+this does not depend on the copy-block layout (measured in scattered). **The
+write-time attention signal is viable for the detector** — it does not have to
+lean on surprisal alone. Separation is if anything larger at long gap1 (L4 77×
+at 32K), so unlike rule D it does not fade with distance.
+
+**PART D — scattered reference grid (replaces the U1 ordered grid).** 8 cells ×
+5 disjoint filler threads, scattered layout, raw and prior-corrected newer-wins:
+
+| cell | base raw | base corrected | redirV | per-thread base (raw) |
+|---|---|---|---|---|
+| (1024,64) | 0.78 | 0.59 | 1.00 | 0.90/0.90/0.77/0.63/0.70 |
+| (64,8192) | 0.44 | 0.45 | 1.00 | 0.33/0.37/0.30/0.77/0.43 |
+| (64,32768) | 0.50 | 0.48 | 1.00 | 0.27/0.83/0.40/0.67/0.33 |
+| (1024,8192) | 0.49 | 0.50 | 1.00 | 0.37/0.57/0.30/0.50/0.70 |
+| (1024,32768) | 0.35 | 0.43 | 1.00 | 0.37/0.27/0.20/0.73/0.17 |
+| (8192,32768) | 0.29 | 0.36 | 1.00 | 0.20/0.33/0.17/0.50/0.23 |
+| (32768,32768) | 0.29 | 0.37 | 1.00 | 0.37/0.13/0.50/0.17/0.30 |
+| (1024,1024) | 0.78 | 0.55 | 1.00 | 0.80/0.77/0.87/0.83/0.63 |
+
+- The prior matters most at SHORT gap2: (1024,64) and (1024,1024) drop from
+  0.78 raw to 0.59/0.55 corrected — the raw short-gap2 success was partly
+  lexical prior, not memory. Long-gap cells correct UP slightly (0.29→0.37).
+- The honest memory-only picture: ~0.55–0.59 at short gap2, ~0.35–0.50 at long
+  gap2. Still a 40–65% wrong-answer rate without the fix — competition is real
+  and the table is still needed, but milder than the ordered-block U1 grid
+  suggested (which bottomed at 0.07).
+- `redirect_values` = 1.00 raw AND corrected in every cell. The fix is
+  layout-independent and prior-independent.
+- Per-thread spread persists (±0.3) even with 5 disjoint fillers — the baseline
+  is genuinely filler-sensitive; report per-thread, never the mean alone.
+
+**Net.** The L9 contradiction is resolved (averaging artifact; value-slot mass
+flat at L9, rises at L4). The detector has a strong, distance-robust write-time
+attention signal (Part C, 7–203× separation in the realistic scattered layout).
+The scattered prior-corrected grid is the new reference. The fix is unchanged.
+
+Full data in `exp23_u3_exactmass_prior_grid.json` (per-fact exact softmax
+warm/cold/cold_own per head per layer; prior margins; per-fact write-time
+attention densities; scattered grid per-thread per-fact raw + corrected).
+
+## Exp 24 — L9 logit accounting; counterbalance; value-slot redirect; paraphrase (2026-12-02)
+
+Closes the anatomy (Part A, done once as requested), replaces prior-subtraction
+with direction counterbalance (Part B), and tests the fix under value-slot-only
+mapping and paraphrased updates (Part C).
+
+**PART A — the L9 accounting: the drop sits in the value slots, as predicted.**
+L9 is the last layer, so its attention output → logits chain was replicated
+manually (per-head p@V, elementwise gate, o_proj, post-attention norm +
+residual, FFN block, final norm, unembedding) and asserted against the model's
+logits (replication error < 0.05, top-1 identical; softmax replication < 1e-4).
+The logit margin (new−old, first value token) was decomposed by head × span
+group via one-at-a-time perturbation of the warm attention row with the
+warm→cold mass difference, warm vs cold. Five facts were selected by largest
+lp_new drop; two (fact19, fact12) proved degenerate — old and new share the
+first value token (" the", " Queen"), so their first-token margin is
+structurally 0 and they contribute nothing. The three informative facts:
+
+| fact | full effect | own_new_value | own_old_value | all other spans | residual |
+|---|---|---|---|---|---|
+| 2 | −8.65 | **−6.82** | −2.61 | −0.32 | +1.10 |
+| 1 | −5.44 | **−4.42** | −0.57 | −0.03 | −0.41 |
+| 10 | −3.35 | **−2.75** | −0.46 | −0.14 | −0.11 |
+
+own_new_value + own_old_value carry **90–95%** of the full effect; prefix,
+filler, prompt and other statements together carry ≤0.3 nats. The heads vary by
+fact (fact2: h2 −5.4, h4 −3.4, h0 −1.6; fact1: h6 −2.3, h0 −2.0; fact10: h5
+−1.7, h0 −1.3) but are always the few heads that hold value-slot mass. **The
+anatomy is complete: the transplant's harm is the loss of new-value-slot mass in
+a handful of retrieval heads, exactly where exp23 said the mass lives.** (Done
+once; the degenerate-fact selection is a known limitation — a rerun filtering
+shared-first-token facts would only sharpen it.)
+
+**PART B — direction counterbalance replaces prior subtraction.** Each cell runs
+AB (old early / new scattered) and BA (new early / old scattered), 3 fillers ×
+2 directions. The headline is P(late-position value wins) — the lexical prior
+attaches to the value WORD, so it inflates new-wins in AB and deflates it in BA,
+cancelling by construction. (The cancellation is visible: at (1024,64)
+new_AB=0.78 but new_BA=0.09; P(late) is 0.84 in both directions.) Bootstrap CIs
+are over THREADS (facts within a thread move together: pairwise agreement
+0.58–0.85 vs 0.5 chance).
+
+| cell | P(late) | 95% CI (threads) |
+|---|---|---|
+| (1024,64) | 0.84 | [0.74, 0.92] |
+| (1024,1024) | 0.74 | [0.63, 0.83] |
+| (64,8192) | 0.48 | [0.39, 0.58] |
+| (1024,8192) | 0.51 | [0.37, 0.64] |
+| (64,32768) | 0.54 | [0.39, 0.66] |
+| (32768,32768) | 0.42 | [0.31, 0.53] |
+| (1024,32768) | 0.35 | [0.22, 0.48] |
+| (8192,32768) | 0.27 | [0.14, 0.41] |
+
+Reading: short gap2 keeps genuine recency (0.74–0.84). Long gap2 sits at or
+BELOW 0.5 — at (8192,32768) the FIRST statement wins 73% of the time, in line
+with the first-wins result of Chattaraj & Raj. The prior-subtracted exp23
+numbers and these agree in direction; the counterbalance is the cleaner
+estimate and is now the reference.
+
+**PART C — value-slot-only redirect is sufficient, and the fix survives
+paraphrase.** C1 (verbatim scattered): redirecting ONLY the value-token slots
+gives newer-wins 1.00 (rank-1 1.00/0.99), identical to full-span redirect and
+retire_one. C2 (10 paraphrased updates, different wording and lengths, value
+span exact by token concatenation): the model resolves paraphrased updates
+**0.00–0.07 unaided** — paraphrase kills resolution entirely. Yet
+redirect_full, redirect_vslots AND retire_one all reach 1.00 (rank-1
+0.97–1.00). Full-span position-aligned redirect works on paraphrase even when
+the value offsets do not align (5/10 facts misaligned): the question reads the
+OLD slots, and overwriting them with the new statement's values delivers the
+answer regardless of which new slot each old slot received. **The value-swap
+table needs no wording match and no length match; value-slot-only mapping is
+enough; retire_one remains the alignment-free fallback and also scores 1.00.**
+
+Full data in `exp24_accounting_counterbalance.json` (per-fact accounting
+components by head × span; counterbalanced grid per direction per thread with
+bootstrap; value-slot and paraphrase arms per thread per fact).
+
+## Exp 25 (U4) — write-time detection: WHERE works, WHETHER splits cleanly on two of three negatives (2026-12-02)
+
+The detection question, measured at the natural point — the new statement's
+value token. One mini-thread per (fact, class, gap1): filler + EARLY statement +
+filler(gap1) + TEST statement + filler, all statements built by token
+concatenation so value spans are exact. Four classes: **update** (same prefix,
+new value — should fire), and three negatives that must NOT fire: **restate**
+(same statement again), **attr** (different attribute of the same entity),
+**nearmiss** (shared opening, different subject). At the test value token we
+record surprisal of the actual token, p_early (probability the model put on the
+EARLY value's first token there), the actual token's rank, and attention density
+(L4/L9) from the value token onto the early statement's slots vs a length-matched
+filler span. 10 facts × 4 classes × gap1 ∈ {64, 1K, 8K, 32K}, disjoint filler.
+
+**The separability structure is clean for two of the three negatives:**
+
+| gap1 | class | surprisal | p_early | rank_v | ratioL4 |
+|---|---|---|---|---|---|
+| 1024 | update | 7.09 | 0.878 | 1291 | 2986 |
+| 1024 | restate | **0.18** | 0.858 | **1** | 4481 |
+| 1024 | attr | 8.44 | **0.339** | 1937 | 972 |
+| 1024 | nearmiss | 7.45 | 0.705 | 1470 | 3431 |
+
+(The same pattern holds at every gap1.)
+
+- **Surprisal cleanly excludes restate.** Restate is the only class with low
+  surprisal (0.10–0.19 vs 6.9–8.7 for the rest) and rank 1 — the value is
+  exactly expected. A surprisal threshold ≥ 2 gives **zero restate false
+  positives at every gap1**. This is the value-token mismatch doing its job:
+  the model read the early entry, predicted the early value, and a restatement
+  delivers exactly that.
+- **p_early cleanly excludes attr.** Attr is the only class with low p_early
+  (0.28–0.43 vs 0.71–0.92 for the rest): a different attribute means the model
+  did NOT predict the early statement's value at this position. p_early > 0.5
+  excludes attr.
+- **Nearmiss is NOT excluded by either signal.** It overlaps update on both
+  surprisal (7.4–8.2) and p_early (0.71–0.87), because it differs from update
+  only in the SUBJECT (prefix), and we are measuring at the VALUE position.
+  From the value token's point of view, "Florin's capital changed" and "Floren's
+  capital was stated" look identical: high surprisal, high p_early, strong
+  attention to the early statement (ratioL4 1257–13335, comparable to update).
+
+**Rule sweep (oracle: update = fire).** Attention alone is useless as a WHETHER
+signal (P = 0.25 at R = 1.0 — it fires on everything that shares the prefix,
+which is exactly the WHERE property). The combined rule (attn_ratio > φ AND
+p_early > ψ AND surprisal > θ) reaches:
+
+| gap1 | best combined | P | R | FPs by class |
+|---|---|---|---|---|
+| 64 | (5, 0.1, 4) | 0.39 | 0.70 | restate 0, attr 4, nearmiss 7 |
+| 1024 | (5, 0.2, 4) | **0.44** | 0.70 | restate 0, attr 3, nearmiss 6 |
+| 8192 | (5, 0.1, 4) | 0.39 | 0.70 | restate 0, attr 4, nearmiss 7 |
+| 32768 | (5, 0.1, 4) | 0.39 | 0.70 | restate 0, attr 4, nearmiss 7 |
+
+**Reading.** The write-time attention signal finds the candidate (WHERE) and is
+distance-robust, as exp23 showed. The value-token mismatch decides WHETHER, and
+it separates restate (via surprisal) and attr (via p_early) perfectly. The
+precision ceiling (~0.4) is set entirely by **nearmiss**, which is ambiguous
+with update at the value position — the distinguishing feature (the subject) is
+in the prefix, not the value. **The fix is a subject-match check, not a better
+value signal:** fire only if the test statement's prefix matches the early
+statement's prefix (same entity), in addition to the value-token mismatch. That
+check is cheap, needs no model, and is exactly the structure the MemStrata clue
+pointed to ("detect by the part that stays the same"). Attr is excluded by
+p_early but would also be caught by a stricter subject+relation match; the two
+negatives that survive to a prefix-match detector are attr (different relation)
+and nearmiss (different subject), both resolvable by comparing the shared prefix
+span rather than the value.
+
+**The prefix-match gate, verified on the stored definitions (no model).** Exact
+token-prefix comparison of test vs early statement: it fires on update and
+restate, and blocks attr and nearmiss on all 10 facts. Combined with the
+surprisal threshold (which blocks restate), the pipeline — write-time attention
+finds the candidate, value-token mismatch confirms a change, exact prefix match
+confirms the same subject — fires on update and only update: **precision 1.0,
+recall 1.0 on this verbatim dataset**.
+
+One tension to record: the nearmiss prefixes deliberately share 4–7 of 8–10
+words with the early prefix (e.g. "The capital of the Republic of Floren" vs
+"...Florin"). So the gate must be exact-or-near-exact; a fuzzy prefix matcher
+tuned for paraphrase robustness would let nearmiss through. Exact match is the
+right gate for verbatim threads but is precisely what breaks under paraphrase
+(exp24 Part C changed the prefix entirely), where the subject must be matched
+semantically/structurally instead of literally.
+
+**Net.** WHERE (write-time attention) is solved and distance-robust. WHETHER
+(value-token mismatch) cleanly rejects restatements and different-attribute
+statements. The remaining false positives are near-misses, which require a
+prefix/subject-match gate on top of the value signal — a structural check, not a
+learned one. U4's next step is to add that prefix-match gate and re-measure
+precision, and to test it under paraphrase (where the prefix itself changes).
+
+Full data in `exp25_u4_detection.json` (per-event surprisal, p_early, ranks,
+per-layer attention densities; full rule sweep with per-class false positives).
+
+## Corrections from review (2026-12-02) — four points confirmed against the data
+
+**1. Prior subtraction distorted the short-gap2 headline; counterbalance is right.**
+Exp23 (scattered grid, prior subtracted) gave 0.55–0.59 at short gap2; exp24
+(direction counterbalance, same scattered layout) gives P(late) = 0.74–0.84.
+Since both use the identical layout `[filler][old_block][scattered new]`, the gap
+is the correction method, not the data. Checking exp23's (1024,64) cell per fact:
+in **18/30 facts the prior margin is larger in magnitude than the raw memory
+margin**, so the "corrected" number is dominated by −prior, not by memory — e.g.
+fact26 has prior +11.27 but raw margin +2.18, and subtraction yields −9.08 for a
+fact that WINS on every thread. Subtraction also assumes prior and memory add in
+log space, which breaks once the winning value saturates (winning lp mean −1.26,
+min −2.90 — near-certain, so a 7-nat prior cannot move it much). **The realistic
+short-gap2 failure rate is ~20% (P(late) 0.74–0.84), not ~40%.** Long gap2 is
+unchanged by the method (0.27–0.54 either way). The counterbalanced P(late) is now
+the reference; prior-subtracted numbers are retained only for continuity.
+
+**2. "Facts move together" is two effects; use the pigeonhole bootstrap.**
+Agreement of a fact's winner ACROSS threads (0.58–0.85 vs 0.5 chance) is a FACT
+effect (some facts fail whatever the filler); co-success of facts WITHIN a thread
+is a THREAD effect. Thread-only bootstrap handles only the second. Implemented
+Owen's pigeonhole bootstrap (resample thread-indices and fact-indices
+independently) on the exp24 grid: CIs widen 1.21–1.67× over thread-only, and no
+conclusion flips. Short-gap2 P(late) 0.84 [0.70, 0.95]; long-gap2 (8192,32768)
+0.27 [0.12, 0.44]. All later intervals should use the two-way resample; it errs
+slightly toward overestimating variance, which is the safe direction.
+
+**3. The degenerate facts are a measurement problem, not a model one.** Where old
+and new values share their first token (" the", " Queen"), the first-token margin
+is zero by construction. exp24 Part A selected 2 such facts (19, 12) and they
+contributed nothing. The fix is to score the whole answer (as exp20 does) or
+filter shared-first-token facts when selecting. Recorded as a lesson.
+
+**4. The P 1.0 / R 1.0 prefix-match result used the answer key.** The exact
+prefix comparison was checked against the stored fact definitions, so it knew
+where each statement starts and what its prefix is. A live thread has neither.
+Read 1.0/1.0 as an UPPER BOUND on the subject-match gate, not an achieved
+operating point. The live detector must find statement boundaries and subjects
+from the thread alone (the write-time attention signal is the candidate for
+finding boundaries; subject extraction is open).
+
+## Exp 26 (U4, alignment) — the naive subject-alignment signal does NOT separate update from near-miss (2026-12-02)
+
+Test of the per-word proposal: at each SUBJECT token of the test statement,
+attention density onto the early statement's SUBJECT span vs its VALUE span vs a
+length-matched filler span (and the same from the test VALUE tokens). 10 facts ×
+4 classes × gap1 ∈ {64, 1K, 8K, 32K}, disjoint filler.
+
+**The "same who" signal as proposed does not work.** subj→early_subject density:
+
+| gap1 | update | nearmiss | attr | pairwise upd>nearmiss |
+|---|---|---|---|---|
+| 64 | 0.0475 | 0.0450 | 0.0349 | 0.54 (L4), 0.50 (L9) |
+| 1024 | 0.0396 | 0.0388 | 0.0268 | 0.48, 0.59 |
+| 8192 | 0.0276 | 0.0253 | 0.0216 | 0.57, 0.56 |
+| 32768 | 0.0241 | 0.0200 | 0.0139 | 0.67, 0.46 |
+
+Pairwise separability of update vs nearmiss is ~chance (0.46–0.67) at every gap1
+and both layers. The reason is structural and exactly the NoLiMa/alignment
+prediction in reverse: the near-miss subject shares 4–7 of 8–10 WORDS with the
+early subject, so most of its subject tokens are literally the early subject
+tokens and attend to them just as strongly. The difference between update and
+near-miss lives in 1–3 tokens (the entity name), which the span-mean washes out.
+attr DOES separate (lower everywhere — different relation wording), and the
+filler null is clean (≤0.0006). Distance dependence: all densities fall ~2× from
+gap1=64 to 32K (0.048→0.024), so the alignment signal fades with distance even
+verbatim, consistent with the literal-match degradation caveat.
+
+**One signal in the data DOES separate restate:** val→early_value density is
+0.08–0.13 for restate vs 0.02–0.05 for update/nearmiss and 0.004–0.02 for attr
+(the identical value token attends hard to its earlier copy) — an alternative
+restatement detector to surprisal. But nothing here separates update from
+nearmiss.
+
+**The refinement this implies (exp27):** split the test subject tokens into
+those that MATCH the early subject token-for-token and those that don't. An
+update has zero unmatched tokens; a near-miss has 1–3 (the entity name). The
+discriminator is the alignment of the UNMATCHED tokens: near-zero for an update
+(nothing to measure / nothing misaligned), positive for a near-miss whose novel
+subject tokens should not attend to the early subject. This is still an
+upper-bound construction (it uses token equality with the early statement, i.e.
+the answer key, to define "matched") — the live version must derive the match
+from the thread itself.
+
+Full data in `exp26_u4_alignment.json` (per-event per-layer subject/value
+attention densities onto early subject/value/filler spans; separation and
+pairwise discriminability tables).
+
+## Exp 27 (U4, alignment refined) — novel subject tokens: presence separates, attention does not (2026-12-02)
+
+Exp26's refinement, tested directly. Each test statement's subject tokens are
+split into MATCHED (token id present in the early statement's subject span) and
+NOVEL. 10 facts × 4 classes × gap1 ∈ {64, 1K, 8K, 32K}.
+
+**Q1 — novel-token COUNT separates perfectly, at every gap1.** update and
+restate have **0 novel subject tokens on 10/10 facts**; attr and nearmiss have
+1–3 novel tokens on 10/10 facts (never zero). The counts are identical across
+gap1 (they are a property of the token sequences, not the thread). So the mere
+PRESENCE of a novel subject token separates {update, restate} from {attr,
+nearmiss} with no errors — but that is token equality against the early
+statement, i.e. the answer key, so it is an upper bound exactly like exp25's
+exact prefix match. Within {update, restate} the count cannot separate (both 0);
+surprisal still does that. Within {attr, nearmiss} the count cannot separate
+(both 1–3); only attention could.
+
+**Q2 — novel-token attention does NOT separate attr from nearmiss; it points the
+WRONG way.** Where novel tokens exist, their attention to the early subject vs
+the matched tokens' attention:
+
+| gap1 | class | novel→eSubj (L4) | matched→eSubj (L4) |
+|---|---|---|---|
+| 64 | attr | 0.0171 | 0.0383 |
+| 64 | nearmiss | **0.0450** | 0.0453 |
+| 32768 | attr | 0.0030 | 0.0160 |
+| 32768 | nearmiss | **0.0150** | 0.0211 |
+
+For attr, the novel (different-relation) tokens attend to the early subject
+~2–5× LESS than the matched tokens — sensible, the relation changed. For
+nearmiss, the novel (different-entity) tokens attend to the early subject just
+as much as the matched tokens (0.045 vs 0.045 at gap1=64; 0.015 vs 0.021 at
+32K). **The model does not use attention to flag that the entity changed**: the
+novel entity name in a near-miss still routes attention to the early statement's
+subject, because the surrounding words are nearly identical. So attention gives
+no signal to separate attr from nearmiss at the novel tokens — the two classes
+that the count cannot tell apart. (L9 shows the same pattern, slightly stronger
+for nearmiss.)
+
+**Net.** The per-word decomposition confirms the structure: who/what/value each
+has a natural check, and two of the three work — surprisal (value ≠ predicted →
+not a restatement) and p_early (early value not predicted → not the same
+attribute). The subject check works as PRESENCE (novel-token count) but only via
+token equality (answer key), and the hoped-for attention-based subject check
+fails: novel entity tokens do not reduce attention to the early subject. **The
+near-miss problem reduces to entity matching, and no measured internal signal
+does it; it needs either literal/structural subject comparison (upper bound) or
+a semantic matcher.** This is consistent with the review's NoLiMa caveat
+(literal-match retrieval is what works) and its pronoun caveat (attention is one
+route, not a reliable one).
+
+Full data in `exp27_u4_alignment_unmatched.json` (per-event matched/novel
+subject-token counts and per-layer attention densities onto the early subject).
+
+## I1 (interface test plan) — per-sentence commit + single-token decode acceptance (2026-12-02)
+
+First experiment of the management-interface test plan (`docs/resources/Sidecar
+management interface research basis, verification and test plan.md`). Closes the
+exp8 caveat "prefill only; single-token decode through the sidecar not yet
+tested" and the design's open item 7 (per-sentence commit).
+
+**Setup.** 1,531 wikitext tokens: 1,019 prefill tokens split into 53 sentences
+across 4 requests (per-sentence commit — each sentence's forward reads the
+stores the previous sentence committed), then 512 single-token decode steps
+(one-token forwards through the reloaded stores, conv states carried in memory).
+Stores saved to disk and reloaded at every request boundary (exp8 protocol).
+Reference: one unmodified single-pass forward over the whole sequence, fp32,
+eager, repo torch kernels. No overlay exists yet — the engine's exact path IS
+the overlay-at-defaults read (bias 0, σ identity).
+
+**Result: PASS.**
+
+| Segment | top-1 | max rel logit-norm diff | mean KL | min cosine |
+|---|---|---|---|---|
+| ALL (1,531) | **1.000** | 4.9e-6 | 1.2e-9 | 0.999996 |
+| PREFILL (1,019) | **1.000** | 2.7e-6 | 2.9e-9 | 0.999997 |
+| DECODE (512) | **1.000** | 4.9e-6 | −2.4e-9 | 0.999996 |
+
+All within fp32 noise, same regime as exp4/exp8. Save/load roundtrip exact
+(GDN S rel err 0.0, attn slot counts match).
+
+**Conclusions.**
+1. R1 holds under the design's commit protocol: per-sentence commit and
+   single-token decode through the sidecar reproduce the unmodified model.
+2. The engine's write-then-read path works at S=1 (decode) with conv state
+   carried — the design's step-6 "decode with the overlay as committed" is
+   mechanically sound at defaults.
+3. Cost note (feeds I3): 53 sentence commits + 512 decode steps ran in ~1 min
+   on the GB10 at 1.5K tokens; per-sentence commit overhead is not yet measured
+   against whole-request prefill (I3's job).
+
+Script: `scripts/i1_decode_acceptance.py`; data: `results/i1_decode_acceptance.json`.
+
+## I2 (interface test plan) — overlay mechanism == exp20's KV surgery, in the real model (2026-12-02)
+
+Test-plan item I2. The design implements control operations without touching
+stored rows: **retire** = per-slot additive −∞ score bias (float attention mask
+added before the softmax), **redirect** = value overlay on a working copy of V
+(σ read, keys and stored values untouched). Exp20 measured the same operations
+as exact KV surgery on cache clones (row deletion via `index_select`, in-place
+value overwrite). Checks C1/C2 proved the forms identical in float64 on random
+data; I2 verifies it in the real model, fp32, on the full exp20 grid: 8 cells ×
+30 facts × 4 arms (baseline, retire_all, retire_one, redirect_values), both
+mechanisms, 960 comparisons.
+
+**Result: PASS.**
+
+| Arm | median \|lp diff\| | p95 | max | verdict |
+|---|---|---|---|---|
+| baseline | 0.0 | 0.0 | 0.0 | **bit-exact** (patched forward transparent) |
+| redirect_values | 0.0 | 0.0 | 0.0 | **bit-exact** (σ read == value overwrite) |
+| retire_all | 1.6e-4 | 6.6e-4 | 1.46e-3 | fp32 rounding (see probe) |
+| retire_one | 1.4e-4 | 5.7e-4 | 1.36e-3 | fp32 rounding (see probe) |
+
+new_wins identical on all 960 comparisons; rank flips ±1–2 among thousands on
+20 retire comparisons, all near ties.
+
+**Root cause of the retire-arm diffs — measured, not assumed.** The first full
+run "failed" a naive 1e-3 gate on 20/960 comparisons, all retire arms. A
+whole-model fp64 rerun is impossible (fla triton kernels reject fp64:
+RMSNorm `fp_downcast_rounding` error), so the probe
+(`scripts/i2_fp64_probe.py`) isolated the read on real captured data: the
+question's last query at layers 4/9 against the unedited cached K/V, computed
+both ways in fp32 and fp64. Result: **fp64 read diff 4.4e-16 / 2.2e-16**
+(machine epsilon — the mechanisms are identical, confirming C1 on real data);
+fp32 read diff 2.4e-7 / 1.2e-7, amplified through 10 layers + lm_head into the
+≤1.5e-3 lp diffs. The gate was then set from this measurement: exact arms must
+be bit-exact, retire arms < 2e-3 with new_wins equal. Rerun: 0/960 mismatches.
+
+**Conclusions.**
+1. The interface's read path (bias mask + value overlay through the existing
+   eager/SDPA float-mask mechanism) reproduces exp20's surgery on every arm and
+   cell — the design's assumption "a per-slot bias and value overlay reproduce
+   exp20 exactly" holds up to fp32 rounding, and exactly in fp64.
+2. Redirect is bit-exact even in fp32: the σ read touches only which value each
+   weight multiplies, no softmax re-normalisation, so no rounding path differs.
+3. Retire via −∞ mask re-normalises the softmax over a different memory layout
+   than index_select; the difference is pure fp32 summation order.
+
+Scripts: `scripts/i2_overlay_equivalence.py`, `scripts/i2_fp64_probe.py`; data:
+`results/i2_overlay_equivalence.json`, `results/i2_fp64_probe.json`.
+
+## I3 (interface test plan) — per-sentence commit == re-prefill, and beats whole-request (2026-12-02)
+
+Test-plan item I3, the design's commit protocol on its motivating case: a
+request containing [update sentence + question] in ONE pass. Three arms per
+fact, oracle supersede (redirect overlay, exp20's truncation rule, committed
+after the update sentence):
+
+- **A whole-request**: prefill the request in one pass, no overlay — the
+  supersede arrives too late; the question's tokens are computed with the old
+  value live.
+- **B per-sentence**: prefill the update sentence, commit the overlay, prefill
+  the question with the overlay active. The design's protocol.
+- **C whole + re-prefill**: prefill whole (discarded), restore the
+  request-boundary checkpoint, re-prefill sentence, commit, re-prefill
+  question. The design's stated alternative.
+
+Grid: gap1 ∈ {64, 1024, 8192} × 30 facts, single fact per thread, scattered
+layout (filler + old statement + gap + request).
+
+**Result: PASS.**
+
+1. **B == C bit-exact**: max-abs logit diff 0.000e+00, top-1 1.000 on all 90
+   comparisons. Per-sentence commit and re-prefill produce identical question
+   logits — the two protocols are the same function; only cost differs.
+2. **Contamination is real and the protocol fixes it.** 54/90 facts are
+   degenerate (old/new share the first value token → margin structurally 0,
+   the exp24 lesson). On the 36 non-degenerate facts per cell:
+
+   | gap1 | new_wins A | new_wins B | margin A | margin B | B > A |
+   |---|---|---|---|---|---|
+   | 64 | 0.83 | **1.00** | +1.08 | **+5.24** | 12/12 |
+   | 1024 | 0.92 | **1.00** | +2.33 | **+8.68** | 12/12 |
+   | 8192 | 1.00 | **1.00** | +6.92 | **+10.87** | 12/12 |
+
+   Whole-request prefill loses the update on 1–5 facts per cell and its margin
+   is smaller on every fact; A-vs-B question-logit diffs run 1.7–14.4 nats.
+   The contamination shrinks with gap1 (at 8192 the old statement is already
+   flushed from short-range state, so A mostly wins too — but B's margin is
+   still +4 nats larger everywhere).
+3. **Cost** (wall time, cuda-synced, GB10): per cell of 30 facts — A 0.33 s,
+   B 1.8–17.7 s, C 2.1–18.1 s. B and C are dominated by the base prefill
+   (shared); the protocol overhead itself is the extra small forwards:
+   B ≈ C − (one discarded whole-request pass). At these sizes per-sentence
+   commit costs ~2 small forwards per request vs 1; C pays one extra
+   whole-request pass on top. **B is the cheaper of the two exact options**,
+   confirming the design's choice; the "many small prefill chunks may be
+   slower" worry did not materialise at sentence granularity (the per-forward
+   overhead is ~9 ms, small against the base prefill).
+
+Note: the run's exit code was 134 — a `PyGILState_Release` fatal error during
+interpreter finalisation, after the summary printed and the JSON was written
+(a known fla/triton teardown issue, triggered while a background HF download
+thread was still alive). All 90 comparisons completed; the saved JSON is
+authoritative.
+
+Script: `scripts/i3_commit_protocol.py`; data: `results/i3_commit_protocol.json`.
 
 ## Workflow note (2026-12-02)
 

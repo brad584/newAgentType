@@ -1,0 +1,662 @@
+{
+  "load_seconds": 11.01,
+  "has_rope_theta": false,
+  "cfg.rope_parameters": {
+    "mrope_interleaved": true,
+    "mrope_section": [
+      11,
+      11,
+      10
+    ],
+    "rope_type": "default",
+    "rope_theta": 10000000,
+    "partial_rotary_factor": 0.25
+  },
+  "cfg.rope_scaling": {
+    "mrope_interleaved": true,
+    "mrope_section": [
+      11,
+      11,
+      10
+    ],
+    "rope_type": "default",
+    "rope_theta": 10000000,
+    "partial_rotary_factor": 0.25
+  },
+  "n_tokens": 42,
+  "logits_shape": [
+    1,
+    42,
+    248320
+  ],
+  "logits_finite": true,
+  "cache_class": "DynamicCache",
+  "n_cache_layers": 24,
+  "cache_layers": {
+    "0": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "1": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "2": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "3": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    },
+    "4": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "5": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "6": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "7": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    },
+    "8": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "9": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "10": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "11": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    },
+    "12": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "13": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "14": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "15": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    },
+    "16": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "17": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "18": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "19": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    },
+    "20": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "21": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "22": {
+      "type": "LinearAttentionLayer",
+      "conv_states": {
+        "0": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16"
+        }
+      },
+      "recurrent_states": {
+        "0": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "23": {
+      "type": "DynamicLayer",
+      "keys": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      },
+      "values": {
+        "shape": [
+          1,
+          2,
+          42,
+          256
+        ],
+        "dtype": "torch.bfloat16"
+      }
+    }
+  },
+  "rotary_class": "Qwen3_5TextRotaryEmbedding",
+  "rope_cos_shape": [
+    1,
+    42,
+    64
+  ],
+  "rope_sin_shape": [
+    1,
+    42,
+    64
+  ],
+  "decode_step_cache": {
+    "layer3.keys": [
+      1,
+      2,
+      43,
+      256
+    ],
+    "layer3.values": [
+      1,
+      2,
+      43,
+      256
+    ],
+    "layer19.keys": [
+      1,
+      2,
+      43,
+      256
+    ],
+    "layer19.values": [
+      1,
+      2,
+      43,
+      256
+    ],
+    "layer0.recurrent": {
+      "0": [
+        1,
+        16,
+        128,
+        128
+      ]
+    },
+    "layer0.conv": {
+      "0": [
+        1,
+        6144,
+        4
+      ]
+    },
+    "layer22.recurrent": {
+      "0": [
+        1,
+        16,
+        128,
+        128
+      ]
+    },
+    "layer22.conv": {
+      "0": [
+        1,
+        6144,
+        4
+      ]
+    }
+  }
+}
