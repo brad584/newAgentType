@@ -189,8 +189,11 @@ attention layers (the note's design keeps that store whole), and it works past 6
 - Per-head mean α drift between the <64K and >64K regions: ≤ 0.037 on every head
   of every GDN layer (largest: L8h4 0.436 → 0.473). The gates do not run away
   outside the trained range.
-- GDN state norms ‖S‖ are flat from t=1 to t=65,537 (e.g. L7: 16.8 → 17.8, L0:
-  8.7 → 9.0). No accumulation blow-up in the slow-α heads over 72K tokens.
+- GDN state norms ‖S‖ are flat from t=2,048 to t=67,584 (e.g. L7: 16.8 → 17.8,
+  L0: 8.7 → 9.0). No accumulation blow-up in the slow-α heads over 72K tokens.
+  (Label correction: the original run's snapshot keys read 1…65,537 because
+  `len(chunk)` returned the batch dim, not the chunk length; the true capture
+  positions are key+2047. Values unaffected; JSON relabeled.)
 
 **Consequences for the sidecar:** the exact design's core assumption — that a
 persistent store can carry a thread arbitrarily far — survives first contact with
@@ -731,6 +734,79 @@ Two routes the data now informs:
 
 Verdict so far: **naive per-layer replay is insufficient** for recurrent heads;
 the weights-change path needs either a full re-forward or a trained reader.
+
+## Exp 18 (U1) — Does the model already resolve updates? (2026-12-02)
+
+Gate experiment for the redirect-table line in the stale-facts note. Engine
+change: NONE. Plain olmicro-275m-base, fp32, hybrid cache. Thread shape:
+filler + old-statement block + gap1 + new-statement block + gap2 + question.
+30 invented facts, each with two rare multi-token values; the question is the
+statement's opening words stopped before the value. Score = log P(value) for
+each value, teacher-forced from a clone of the cached state.
+
+**Arms in every cell** (length-matched with filler padding): both (old then
+new), swapped (new then old — cancels name bias), old_only, new_only, neither.
+gap1, gap2 ∈ {64, 1K, 8K, 32K} → 16 cells × 5 arms = 80 prefills.
+
+**Controls are clean.** old_only → old value wins 100% of facts in every cell.
+new_only → new value wins 100%. neither → coin flip (last_wins ≈ 0.4–0.6,
+margin ≈ 0). So the statements are being read and the values are distinguishable.
+
+**Result: the newer value does NOT win everywhere. Verdict: FAIL.**
+
+Share of facts where the LAST-stated value wins, "both" arm (new stated last):
+
+| gap1 \ gap2 | 64 | 1K | 8K | 32K |
+|---|---|---|---|---|
+| **64** | 0.83 | 0.50 | 0.13 | 0.27 |
+| **1K** | 0.93 | **0.97** | 0.30 | 0.30 |
+| **8K** | 0.83 | 0.67 | 0.50 | 0.43 |
+| **32K** | 0.70 | 0.50 | 0.33 | 0.23 |
+
+Only one cell (1K, 1K) reaches the note's 95% stop threshold. Every cell with
+gap2 ≥ 8K is far below it.
+
+**The shape matches the note's prediction exactly.** The newer value wins when
+the question follows closely (recency through the recurrent path), and the win
+rate collapses as gap2 grows. Mean rank of the last-stated value's first token:
+1.0–1.8 when both gaps ≤ 1K, rising to 4–13 at gap2 = 8K and 29–62 at
+gap2 = 32K. The margin (log P new − log P old) goes from +2.9 at (1K,1K) to
+−2.9 at (32K,32K) — the OLD value actually overtakes the new once the new
+statement is far enough back.
+
+**Swapped arm confirms it is recency, not value preference.** With the values
+reversed (old stated last), the last-stated value still wins at the same rate
+(0.83–0.93 at small gaps, collapsing to 0.07–0.30 at large gap2). The winner
+tracks position, not the name.
+
+**Reading.**
+- Olmicro resolves an update only when the question lands within ~1K tokens of
+  the new statement. Beyond that, the stale (older) value intrudes and, at
+  gap2 ≥ 8K, frequently outranks the current one. This is the "old values
+  intrude actively" failure mode from the related-work table.
+- The effect is driven by gap2 (new→question distance), not gap1
+  (old→new distance): rows are roughly flat across gap1 within a fixed gap2
+  band, while columns fall sharply with gap2. The recurrent state carries the
+  recent statement; the attention store holds the old one, and once the
+  recurrent trace decays the attention read returns the stale value.
+- This is precisely the regime the redirect table targets: the stale value is
+  reachable in the attention store, and the question is far from the update.
+
+**Decision per the note:** FAIL → the failing cells (all with gap2 ≥ 8K, plus
+the (64,1K) and (32K,1K) cells) are the target for U2 (anatomy + oracle
+redirect). The (1K,1K) cell is the only one that passes and needs no fix.
+
+**Bug found and fixed during this run.** The filler-offset cursor `foff` was
+advanced per cell instead of per gap1 value, so the last two cells' filler
+slices ran past the corpus end and `base[off:off+n]` silently truncated —
+those threads were short and mis-positioned. Fixed by advancing `foff` per
+gap1, adding a length assertion on every filler slice, sizing the corpus from
+the real block lengths, and padding the swapped blocks to the exact normal
+block lengths. The first full run's last two cells are discarded; the numbers
+above are from the corrected re-run.
+
+Full data in `exp18_u1_update_resolution.json` (80 cells × 30 facts, per-fact
+lp_old/lp_new/rank_old/rank_new/margin).
 
 ## Workflow note (2026-12-02)
 

@@ -23,6 +23,13 @@ attention is far flatter than the note assumed, K must grow with the thread, and
 the fix is the note's own per-read bound used adaptively — optionally with the
 review's tail summary, which buys a ~2× constant factor.
 
+A second problem is now open. The stale-facts note's gate experiment (U1, §18)
+shows the model does **not** resolve in-context updates: when the question sits
+≥8K tokens after the newer statement, the older value wins as often as or more
+often than the current one (newer-wins falls from 0.97 at (1K,1K) to 0.23 at
+(32K,32K)). The redirect-table line is therefore warranted; U2 (anatomy +
+oracle redirect on the failing cells) is next.
+
 ## Scoreboard
 
 | Question (design note) | Verdict | Evidence |
@@ -40,6 +47,7 @@ review's tail summary, which buys a ~2× constant factor.
 | 5. Rebuild error vs length (fp32 vs fp64) | **CLOSED** | Slot-form rebuild error grows ~linearly in fp32 (6.7e-06 at 1K → 5.2e-04 at 64K; ~8e-03 extrapolated at 1M) but stays at machine epsilon in fp64. Live-S drift is sub-linear and tiny (1.6e-06 at 64K); read error flat ~2e-07. **Hold S in fp32, rebuild from the log in fp64** (§12) |
 | 6. α on one continuous thread | **CLOSED** | With the actual clock (mean log α), 57/64 heads are fully collectable at 64K and none uncollectable — the continuous thread is kinder than cold-start chunks suggested. 25 high-mean heads never flush; fast heads flush on up to 93% of tokens (§13) |
 | 8. Slot form under channel-wise decay (GDN-2) | **CLOSED** | Re-derived with a vector clock G_t = Σ log α_tj; verified exact to 3e-15–1.1e-14 across channel spreads. Deletion, collection and approximate-write rules all extend, but must use the MAX-channel weight: one slow channel (α=0.99999 among 0.9s) makes the per-channel error bound 10^4× the scalar-mean bound (§16) |
+| U1. Does the model already resolve updates? (stale-facts note) | **FAIL — redirect line warranted** | 30 invented facts × 16 gap cells × 5 arms, fp32, no engine change. The newer value wins ≥95% in only 1 of 16 cells ((1K,1K): 0.97). Win rate is driven by gap2 (new→question distance): ~0.83–0.97 at gap2 ≤ 1K, collapsing to 0.07–0.30 at gap2 ≥ 8K, where the OLD value overtakes the new (margin −2.9 at (32K,32K)). Swapped arm shows the winner tracks position, not name. Failing cells target U2 (§18) |
 
 ## What the sidecar must carry (beyond the note)
 

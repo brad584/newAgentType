@@ -94,11 +94,16 @@ def main():
                 lp = F.log_softmax(logits[:-1], dim=-1)
                 tgt = chunk[0, 1:]
                 all_logprobs.append(lp.gather(-1, tgt[:, None]).squeeze(-1).cpu())
-                if start + CHUNK in collect_states_at or start + len(chunk) == len(ids):
+                # NOTE: chunk is (1, S) — len(chunk) is the BATCH dim (1), not the
+                # chunk length. The original run mislabeled snapshot keys as
+                # start+1; true positions are start+chunk.shape[1]. (Fixed 2026-12-02
+                # after external review; saved JSON keys were relabeled +2047.)
+                clen = chunk.shape[1]
+                if start + CHUNK in collect_states_at or start + clen == len(ids):
                     for idx in gdn_layers:
                         st = cache.recurrent_states[idx]
-                        snapshots.setdefault(start + len(chunk), {})[idx] = float(st[0].norm())
-                pos_cursor["t"] = start + len(chunk)
+                        snapshots.setdefault(start + clen, {})[idx] = float(st[0].norm())
+                pos_cursor["t"] = start + clen
         return torch.cat(all_logprobs), snapshots, cache
 
     # ---------- 1. windowed perplexity across the 64K horizon ----------
