@@ -808,6 +808,70 @@ above are from the corrected re-run.
 Full data in `exp18_u1_update_resolution.json` (80 cells × 30 facts, per-fact
 lp_old/lp_new/rank_old/rank_new/margin).
 
+## Exp 19 (U2) — Anatomy of a conflict, and the oracle arms (2026-12-02)
+
+Separates the three explanations for U1's failures, on U1's failing cells
+(gap2 ≥ 8K) plus a short-range cell. All oracle arms are exact KV edits on
+clones of ONE prefilled cache; replay_no_old re-prefills the thread with the
+old block masked (filler), positions preserved. fp32, eager attention, no
+engine change beyond the edits. 30 facts × 8 cells.
+
+The three explanations and their signature:
+1. **Key side** — old slots match the question better. Retire/redirect restore
+   most of the margin.
+2. **Value side** — new slots carry a trace of the old value. Retire restores
+   little; only replay works. THIS sinks the redirect table.
+3. **Recurrent** — GDN states supply short-range recency. Clearing them removes
+   the close-question advantage.
+
+**Result: the key side wins. The oracle fixes EVERY failure. The redirect table
+is the right tool.**
+
+Mean margin (log P new − log P old) and newer-wins share per cell:
+
+| cell (g1,g2) | baseline | retire | redirect | replay | reverse new-wins | clear-rec new-wins |
+|---|---|---|---|---|---|---|
+| (1024,64) | +2.0 / 0.87 | +17.9 / 1.00 | +17.8 / 1.00 | +20.5 / 1.00 | 0.00 | 0.23 |
+| (64,8192) | −2.2 / 0.27 | +21.8 / 1.00 | +21.6 / 1.00 | +22.6 / 1.00 | 0.00 | 0.20 |
+| (64,32768) | −2.7 / 0.27 | +23.3 / 1.00 | +23.4 / 1.00 | +24.6 / 1.00 | 0.00 | 0.17 |
+| (1024,8192) | −2.3 / 0.23 | +22.7 / 1.00 | +22.4 / 1.00 | +23.7 / 1.00 | 0.00 | 0.20 |
+| (1024,32768) | −1.8 / 0.27 | +23.4 / 1.00 | +24.1 / 1.00 | +24.2 / 1.00 | 0.00 | 0.20 |
+| (8192,32768) | −2.6 / 0.20 | +25.5 / 1.00 | +25.0 / 1.00 | +25.7 / 1.00 | 0.00 | 0.10 |
+| (32768,32768) | +1.2 / 0.63 | +23.9 / 1.00 | +23.8 / 1.00 | +23.7 / 1.00 | 0.00 | 0.03 |
+| (1024,1024) | +1.2 / 0.60 | +19.3 / 1.00 | +19.0 / 1.00 | +22.3 / 1.00 | 0.00 | 0.17 |
+
+**Reading.**
+- **Retire and redirect recover 84–101% of the replay margin in every cell**
+  (retire_rec 0.86–1.01, redirect_rec 0.84–1.01). Dropping or overwriting the
+  old statement's slots alone restores the current value to rank 1 on all 30
+  facts. The note's stop condition ("oracle fixes under half the failures") is
+  decisively NOT met — the oracle fixes all of them.
+- **This refutes the value-side explanation.** If the new slots carried a
+  harmful trace of the old value, retire would recover far less than replay.
+  It recovers essentially all of it. The new statement's slots are clean; the
+  problem is purely that the old slots stay visible and outrank them.
+- **Reverse oracle flips the answer to the old value in every cell** (new-wins
+  0.00, margin −20 to −27). The table genuinely controls the answer — the fix
+  is not an artifact of removing tokens.
+- **Key side confirmed by anatomy.** In every failing cell the question puts
+  more attention mass on the old statement's slots than the new's (e.g.
+  (64,8192): mass_old 0.288 vs mass_new 0.141). Old/new slot keys are highly
+  similar (cosine 0.90–0.94, same template), so both are visible and the older
+  one wins on mass.
+- **Recurrent path confirmed for short range.** At (1024,64) clearing the GDN
+  states drops newer-wins 0.87 → 0.23 and the margin +2.0 → −2.6: the close-
+  question advantage is carried by the recurrent states. At long range
+  (gap2 ≥ 8K) clearing them barely moves an already-lost baseline (0.20–0.27 →
+  0.10–0.20), so the recurrent path is not what's failing there.
+
+**Decision per the note:** the stale value reaches the output through the
+attention store, and redirecting/retiring the old slots fixes it completely.
+The redirect table is viable. Next: U3 (wording-only arms) and U4 (automatic
+rules A/B/C/D + recency prior vs the oracle).
+
+Full data in `exp19_u2_anatomy_oracle.json` (per-cell arms, per-fact margins,
+per-fact attention mass, slot key/value cosines).
+
 ## Workflow note (2026-12-02)
 
 The dev box (15 GB RAM) crashed running the fp32 acceptance test locally. All

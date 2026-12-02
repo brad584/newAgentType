@@ -27,8 +27,13 @@ A second problem is now open. The stale-facts note's gate experiment (U1, §18)
 shows the model does **not** resolve in-context updates: when the question sits
 ≥8K tokens after the newer statement, the older value wins as often as or more
 often than the current one (newer-wins falls from 0.97 at (1K,1K) to 0.23 at
-(32K,32K)). The redirect-table line is therefore warranted; U2 (anatomy +
-oracle redirect on the failing cells) is next.
+(32K,32K)). U2 (§19) then located the cause: the stale value reaches the output
+through the **attention store** — oracle retire/redirect of the old statement's
+slots recover 84–101% of the replay margin in every failing cell, and the
+reverse oracle flips the answer, so the table genuinely controls it. The
+value-trace explanation (which would sink the table) is refuted. The
+redirect-table line is warranted and workable; U3 (wording) and U4 (automatic
+rules vs the oracle) are next.
 
 ## Scoreboard
 
@@ -48,6 +53,7 @@ oracle redirect on the failing cells) is next.
 | 6. α on one continuous thread | **CLOSED** | With the actual clock (mean log α), 57/64 heads are fully collectable at 64K and none uncollectable — the continuous thread is kinder than cold-start chunks suggested. 25 high-mean heads never flush; fast heads flush on up to 93% of tokens (§13) |
 | 8. Slot form under channel-wise decay (GDN-2) | **CLOSED** | Re-derived with a vector clock G_t = Σ log α_tj; verified exact to 3e-15–1.1e-14 across channel spreads. Deletion, collection and approximate-write rules all extend, but must use the MAX-channel weight: one slow channel (α=0.99999 among 0.9s) makes the per-channel error bound 10^4× the scalar-mean bound (§16) |
 | U1. Does the model already resolve updates? (stale-facts note) | **FAIL — redirect line warranted** | 30 invented facts × 16 gap cells × 5 arms, fp32, no engine change. The newer value wins ≥95% in only 1 of 16 cells ((1K,1K): 0.97). Win rate is driven by gap2 (new→question distance): ~0.83–0.97 at gap2 ≤ 1K, collapsing to 0.07–0.30 at gap2 ≥ 8K, where the OLD value overtakes the new (margin −2.9 at (32K,32K)). Swapped arm shows the winner tracks position, not name. Failing cells target U2 (§18) |
+| U2. Which slots carry each value; does redirect fix it? | **PASS — key side; redirect table viable** | On U1's failing cells, oracle retire/redirect (exact KV edits) recover 84–101% of the replay margin and restore the current value to rank 1 on all 30 facts in every cell. Reverse oracle flips the answer to the old value (the table controls the answer). Anatomy: the question puts more mass on the OLD slots (0.29 vs 0.14 at (64,8K)); old/new keys are near-identical (cos 0.90–0.94). Clearing GDN states kills the short-range advantage (0.87→0.23 at (1K,64)) but barely moves long-range failures. Value-trace explanation refuted (§19) |
 
 ## What the sidecar must carry (beyond the note)
 
