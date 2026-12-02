@@ -320,6 +320,7 @@ This closes the review's top-priority gap ("the acceptance test ran one pass").
 | 4b | Latest-request-only use (save/restore between requests) | **CLOSED** — exp8: 8 requests, disk roundtrip between each, top-1 = 1.000, bitwise-exact state reload |
 | 5 | Position decodable from attention keys | **CLOSED (positive)** — R²≈0.92 in both attention layers, sequence-relative (no cross-text transfer); key similarity decays with \|Δt\| (contiguity). Retrieval by key inherits recency for free |
 | 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K |
+| — | Tail summary for flat heads (review proposal) | **CLOSED** — exp7: ~2x read-error reduction on real heads, fixed-size means match the oracle, needs fp64. Exp10: end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix; adaptive K via the per-read bound remains the mechanism |
 
 ## Exp 9 — Left-out mass vs thread length at fixed K (queue #3)
 
