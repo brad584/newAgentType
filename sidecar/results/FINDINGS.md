@@ -872,6 +872,88 @@ rules A/B/C/D + recency prior vs the oracle).
 Full data in `exp19_u2_anatomy_oracle.json` (per-cell arms, per-fact margins,
 per-fact attention mass, slot key/value cosines).
 
+## Exp 20 (U2, hardened) — Five qualifications answered (2026-12-02)
+
+Exp19 left five open qualifications. Exp20 answers each with a dedicated arm.
+Setup: 8 cells × **3 disjoint filler threads** (wikitext TRAIN split; exps 18/19
+used validation) × 30 facts × 6 arms, fp32. KV edits are exact surgery on clones
+of one prefilled cache per thread.
+
+**1. Baseline instability — CONFIRMED, and it is large.** Each cell now reports
+per-thread newer-wins, not one number:
+
+| cell | per-thread newer-wins | mean |
+|---|---|---|
+| (1024,64) | 0.97 / 0.90 / 0.77 | 0.88 |
+| (64,8192) | 0.07 / 0.20 / 0.10 | 0.12 |
+| (1024,1024) | 0.63 / 0.67 / 0.37 | 0.56 |
+| (8192,32768) | 0.30 / 0.20 / 0.67 | 0.39 |
+| (32768,32768) | 0.23 / 0.73 / 0.17 | 0.38 |
+
+A cell is ONE thread, not 30 independent trials — exp19's "30 facts" and exp18's
+"seven of eight cells significantly below chance" both overstated the evidence.
+The DIRECTION is stable (every gap2≥8K cell is <0.5 on every thread; short-range
+cells are high), but the magnitude swings by ±0.3 between fillers. The exp18/19
+baselines for the same cell disagreed (32K/32K: 0.23 vs 0.63) for exactly this
+reason.
+
+**2. The proposed table form (keep old keys, swap only values) — WORKS, and beats
+replay.** Exp19's redirect overwrote keys AND values (the new statement appearing
+twice). The real table keeps the old keys and swaps only the values
+(`redirect_values`). Result: newer-wins = **1.00 in every cell**, and its margin
+EXCEEDS the replay reference by +0.9 to +4.2 nats:
+
+| cell | redirect_values − replay margin |
+|---|---|
+| (64,8192) | +2.75 |
+| (1024,32768) | +3.57 |
+| (32768,32768) | +4.18 |
+
+Why it beats replay: the old statement's keys are a near-perfect address for the
+question (the question IS the statement's opening words; key cos 0.90–0.94). In
+replay those slots are filler, so the question must find the new statement's
+slots. In `redirect_values` the question's attention lands hard on the old-key
+slots — which now deliver the NEW value. Keeping the key is an asset, not a
+liability. **The value-swap table is sufficient; key overwrite is unnecessary.**
+
+**3. Why the old entry outscores the new — the address-shift hypothesis is
+supported.** Cold-vs-warm check: capture the question's last query vector and
+score it against the NEW statement's slots as written in the baseline thread
+(warm, old statement in view) vs the replay thread (cold, old masked). In every
+strongly-failing cell the warm-written new slots score LOWER:
+
+| cell | mean qk(warm − cold) | samples warm<cold |
+|---|---|---|
+| (64,8192) | −1.23 | 175 / 180 |
+| (64,32768) | −1.10 | — |
+| (1024,8192) | −0.82 | — |
+| (1024,32768) | −0.69 | — |
+
+Reading the update with the old value in view shifts the new entry's address AWAY
+from the question's query — exactly the proposed mechanism. (The two large-gap1
+cells flip sign, +0.15/+0.74, and are also the least-failing; noted, not yet
+explained.)
+
+**4. Recurrent-clear control — PASSES.** Single-statement threads, close question
+(gap2=64): clearing all GDN states leaves retrieval intact — rank stays 1 and the
+stated value's logprob is unchanged (|Δlp| ≤ 0.6) on all 10 facts. So exp19's
+0.87 → 0.23 collapse is a genuine recurrent-recency effect, not damage from the
+clearing itself.
+
+**5. Per-fact retirement — WORKS.** Retiring only the queried fact's old statement
+(`retire_one`) gives newer-wins = 1.00 in every cell, with margin within ~1 nat of
+retiring all 30 at once. A per-slot mask bit is enough; no need to touch the other
+29 facts' entries.
+
+**Net.** Removal alone recovers everything (retire_one = 1.00), and the value-swap
+redirect is even better than removal. The fix is viable in its realistic per-slot
+form. The remaining problem is entirely DETECTION: deciding automatically which
+entries are stale (U4). The cold-vs-warm result gives the detector a concrete
+signal to work with.
+
+Full data in `exp20_u2_hardened.json` (per-cell × per-thread arms, per-fact
+margins, cold-vs-warm qk per fact/layer/thread, single-statement control).
+
 ## Workflow note (2026-12-02)
 
 The dev box (15 GB RAM) crashed running the fp32 acceptance test locally. All

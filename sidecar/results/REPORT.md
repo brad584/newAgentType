@@ -35,6 +35,14 @@ value-trace explanation (which would sink the table) is refuted. The
 redirect-table line is warranted and workable; U3 (wording) and U4 (automatic
 rules vs the oracle) are next.
 
+The hardened re-run (§20) confirms this in the realistic per-slot form: keeping
+the old keys and swapping only the values restores the current value everywhere
+(and even beats a full replay by up to 4 nats, because the old key is the
+question's natural address), retiring a single fact's old slots is enough, and
+the cold-vs-warm comparison supports the address-shift mechanism. Baselines are
+thread-dependent (±0.3 newer-wins between fillers), so all later runs report
+per-thread numbers. The remaining problem is detection.
+
 ## Scoreboard
 
 | Question (design note) | Verdict | Evidence |
@@ -54,6 +62,7 @@ rules vs the oracle) are next.
 | 8. Slot form under channel-wise decay (GDN-2) | **CLOSED** | Re-derived with a vector clock G_t = Σ log α_tj; verified exact to 3e-15–1.1e-14 across channel spreads. Deletion, collection and approximate-write rules all extend, but must use the MAX-channel weight: one slow channel (α=0.99999 among 0.9s) makes the per-channel error bound 10^4× the scalar-mean bound (§16) |
 | U1. Does the model already resolve updates? (stale-facts note) | **FAIL — redirect line warranted** | 30 invented facts × 16 gap cells × 5 arms, fp32, no engine change. The newer value wins ≥95% in only 1 of 16 cells ((1K,1K): 0.97). Win rate is driven by gap2 (new→question distance): ~0.83–0.97 at gap2 ≤ 1K, collapsing to 0.07–0.30 at gap2 ≥ 8K, where the OLD value overtakes the new (margin −2.9 at (32K,32K)). Swapped arm shows the winner tracks position, not name. Failing cells target U2 (§18) |
 | U2. Which slots carry each value; does redirect fix it? | **PASS — key side; redirect table viable** | On U1's failing cells, oracle retire/redirect (exact KV edits) recover 84–101% of the replay margin and restore the current value to rank 1 on all 30 facts in every cell. Reverse oracle flips the answer to the old value (the table controls the answer). Anatomy: the question puts more mass on the OLD slots (0.29 vs 0.14 at (64,8K)); old/new keys are near-identical (cos 0.90–0.94). Clearing GDN states kills the short-range advantage (0.87→0.23 at (1K,64)) but barely moves long-range failures. Value-trace explanation refuted (§19) |
+| U2-hardened. Five qualifications on U2 | **ALL FIVE ANSWERED** | (1) Baseline instability confirmed: a cell is one filler thread, not 30 trials; per-thread newer-wins swing ±0.3 though direction is stable. (2) The REAL table form (keep old keys, swap only values) works: newer-wins 1.00 everywhere and beats replay by +0.9 to +4.2 nats — the old key is the question's natural address. (3) Cold-vs-warm check supports the address-shift mechanism: warm-written new slots score −0.7 to −1.2 nats lower against the question query than cold-written ones (175/180 samples at (64,8K)). (4) Recurrent-clear control passes: clearing leaves single-statement retrieval at rank 1. (5) Per-fact retirement works: newer-wins 1.00, margin within ~1 nat of retiring all 30. The remaining problem is detection (§20) |
 
 ## What the sidecar must carry (beyond the note)
 
