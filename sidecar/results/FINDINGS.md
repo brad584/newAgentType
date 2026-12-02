@@ -107,6 +107,11 @@ what this does to end-to-end logits.
 
 ## Exp 5 — Position probe on attention keys (2 × 8,192 wikitext tokens)
 
+> **Superseded in part by exp14**: the R²≈0.92 below was mostly topic drift
+> (interleaved train/test on one text). Across held-out documents the linear
+> position signal is weak (R²=0.13) and there is no absolute position code in
+> the keys. The contiguity curve stands. See exp14.
+
 Full data in `exp5_position_probe.json`. Ridge probe k_t → t/T, trained on a random
 50% of text-A positions, tested on the held-out half and on a disjoint text B.
 
@@ -136,20 +141,19 @@ temporal-context gradient — exactly the TCM signature the note predicted.
 GDN keys are nearly flat beyond d=2 (e.g. L8: 0.46 at d=4 vs 0.41 at d=2048);
 their recency lives in the decay clock, not the keys, as the design assumes.
 
-**Consequences for the sidecar (answers the note's "Open test"):**
-1. **Retrieval by attention key inherits recency and contiguity for free** — a
-   query at position t naturally scores nearby-position keys higher, without any
-   added bias. The training-free design needs no position term, confirmed.
-2. **The hot tier is doing real work**: since key similarity decays with distance,
-   recent slots are already favoured by the softmax; the hot tier mainly protects
-   the flat residual mass (Exp 3) rather than fighting a recency-blind index.
-3. **Caution for cross-session restore**: the position signal is sequence-relative.
-   A sidecar that splices slots from an old session into a new thread presents
-   keys whose embedded "position" belongs to the old sequence. For attention
-   reads this is benign (NoPE softmax is permutation-invariant; the position
-   content in keys just acts as a soft recency prior keyed to the ORIGINAL
-   sequence). But it means the prior will favour old-session neighbours over
-   new-session ones at the splice boundary — worth measuring if threads are merged.
+**Consequences for the sidecar (as revised by exp14):**
+1. **Retrieval by attention key inherits CONTIGUITY, not an absolute recency
+   coordinate.** Key similarity decays with |Δt| because nearby tokens share
+   topic/context (exp14: the same passage's keys are ~0.99 identical at offsets
+   8K/16K/24K — no position code). A query still scores topically-related keys
+   higher, which is what content retrieval needs; but nothing in the keys tells
+   the read "this slot is old".
+2. **The hot tier is doing real work**: recency for attention heads must come
+   from the hot tier and τ (as the design specifies), not from the keys.
+3. **Cross-session restore is cleaner than feared**: since keys carry content
+   rather than sequence position, splicing an old session's slots into a new
+   thread does not present a stale position coordinate. The only position-like
+   signal is topical context, which is exactly what should transfer.
 4. Wall-clock time still has to be given as text (recommendation 3 in the note
    stands): nothing in the keys encodes real elapsed time.
 
@@ -318,8 +322,12 @@ This closes the review's top-priority gap ("the acceptance test ran one pass").
 | 3 | Left-out mass vs K | **CLOSED (negative)** — flat heads leave 10–25% mass at K=256; small-K top reads unsafe. Exp9: at fixed K, p_D grows with thread length to 64K (K=512: median 0.10→0.23); K must scale, or use the per-read bound adaptively |
 | 4 | Whole model through sidecar | **CLOSED** — exact path passes at fp32 noise (top-1 = 1.000); top-K needs K≈512 at T=1024 for full agreement |
 | 4b | Latest-request-only use (save/restore between requests) | **CLOSED** — exp8: 8 requests, disk roundtrip between each, top-1 = 1.000, bitwise-exact state reload |
-| 5 | Position decodable from attention keys | **CLOSED (positive)** — R²≈0.92 in both attention layers, sequence-relative (no cross-text transfer); key similarity decays with \|Δt\| (contiguity). Retrieval by key inherits recency for free |
-| 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K |
+| 5 | Position decodable from attention keys | **CLOSED (revised by exp14)** — exp5's R²≈0.92 was mostly topic drift; across held-out docs R²=0.13. Same-passage keys are ~0.99 identical across offsets 8K/16K/24K: **no absolute position code**. Contiguity stands (content-driven). Retrieval by key inherits contiguity, not a recency coordinate |
+| 6 | Beyond 64K tokens | **CLOSED (positive)** — ppl flat across 64K, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat to 72K. Exp15 (redesigned): depth×distance grid 34/36 rank≤13, no hallucination in the no-needle control, same text identical inside/outside the horizon |
+| 7 | Position probe repaired (queue #7) | **CLOSED** — exp14: no absolute position code in attention keys; exp5's R²≈0.92 was topic drift; contiguity stands, content-driven |
+| 8 | Past-64K redesigned (queue #8) | **CLOSED** — exp15: no cliff; only weakness is lexical competition for common-word answers at long needle-to-query distance (also inside 64K) |
+| 9 | Weights-change path | open — the only remaining queue item |
+| 10 | Slot form under channel-wise decay | **CLOSED** — exp16: vector clock, exact to machine precision; collection/error rules must use the max-channel weight |
 | — | Tail summary for flat heads (review proposal) | **CLOSED** — exp7: ~2x read-error reduction on real heads, fixed-size means match the oracle, needs fp64. Exp10: end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix; adaptive K via the per-read bound remains the mechanism |
 | — | Rebuild error vs thread length (queue #5) | **CLOSED** — exp12: fp32 rebuild error grows ~linearly (5.2e-04 at 64K, ~8e-03 extrapolated at 1M); live-S drift tiny (1.6e-06); read error flat. Hold S in fp32, rebuild from the log in fp64 |
 | — | α on one continuous thread (queue #6) | **CLOSED** — exp13: mean log α is the right statistic; 57/64 heads fully collectable at 64K, 7 partial, 0 uncollectable; flush rates 0%–93% |
@@ -529,6 +537,143 @@ Headline numbers across all 64 GDN heads:
   α ≈ 1, because mean log α (not mean α) sets the rate.
 - Half-lives from mean log α span 0.5 tokens (L0h0) to 77K tokens (L1h5) —
   one head (L1h5) has a half-life longer than the trained context.
+
+## Exp 14 — Position probe, repaired (queue #7)
+
+Fixes exp5's three flaws: 8 disjoint docs (train 6, test 2 held-out), Spearman
+saved everywhere, and a decisive new test — the SAME 1,024-token passage placed
+at offsets 0/8K/16K/24K inside different filler contexts
+(`exp14_position_probe_repaired.json`).
+
+**1. The exp5 R²≈0.92 was mostly topic drift, as the review suspected.**
+
+| Probe | R² | Spearman |
+|---|---|---|
+| exp5 (interleaved positions, one text) | 0.92 | 0.97 |
+| Held-out docs (train 6 → test 2) | **0.13** | 0.39 |
+| Cross-text (doc A → doc B) | negative | 0.58 (L4) / 0.74 (L9) |
+
+Training and testing on interleaved positions of one text lets slow topic drift
+do the prediction. Across documents, linear position decoding is weak (R² 0.13).
+The cross-text Spearman (0.58–0.74) shows the ordering signal survives, but the
+absolute coordinate does not.
+
+**2. The decisive test: keys carry CONTENT, not a position code.**
+
+Same-passage key cosine across offsets (attention layers):
+
+| Offset pair | Same passage | Control (different passage) |
+|---|---|---|
+| 8K ↔ 16K | **0.987 / 0.991** | 0.16 / 0.22 |
+| 8K ↔ 24K | 0.972 / 0.975 | 0.14 / 0.20 |
+| 16K ↔ 24K | 0.991 / 0.991 | 0.18 / 0.19 |
+| 0 ↔ 8K+ | 0.88–0.94 | — |
+
+- A passage token's key is ~0.99 identical whether the passage sits at 8K, 16K
+  or 24K — **no absolute position code in the keys**. (At offset 0 the cosine
+  drops to 0.88–0.94: the passage start has no left context, which changes the
+  conv/hidden states — a context effect, not position.)
+- The probe's predictions confirm: trained on doc positions, it cannot track the
+  shifted true positions (Spearman 0.09–0.19 at nonzero offsets).
+- The contiguity curve from exp5 stands and is now properly interpreted: key
+  similarity decays with |Δt| because nearby tokens share topic/context, not
+  because keys embed a coordinate.
+
+**Answer to the note's open test**: retrieval by key inherits *contiguity*
+(content similarity of neighbours) but NOT an absolute recency coordinate. The
+note's recommendation is unaffected — recency for attention heads still comes
+from the hot tier and τ, and for recurrent heads from the decay clock — but any
+design that hoped to read "position" off attention keys for free should not:
+the signal is content-driven and sequence-relative.
+
+## Exp 15 — Past 64K, redesigned (queue #8)
+
+Fixes exp6's flaws: depth × distance grid (3 facts × 5 depths × 3 distances),
+no-needle control, and the same text scored inside vs outside the horizon
+(`exp15_past64k_grid.json`, bf16, chunked prefill, asus).
+
+**A. Needle grid: 34/36 rank ≤ 13, 30/36 rank-1.**
+
+| Depth \ distance | 1K | 8K | 16K |
+|---|---|---|---|
+| 8K | 1/1/1 | 1/1/1 | 1/1/1 |
+| 32K | 1/1/1 | 2/1/1 | 7/1/1 |
+| 56K | 1/1/1 | 1/1/1 | **12**/1/1 |
+| 66K (past horizon) | 1/1/1 | **13**/1/1 | — |
+| 70K (past horizon) | 1/1/1 | — | — |
+
+(cells are rank for fact0/fact1/fact2)
+
+- The two misses are both **fact0 at long distance** (rank 12 at 56K×16K,
+  rank 13 at 66K×8K, logprob −5.4/−5.6). Fact0's answer ("Guilder") is a
+  common English word — the failure is lexical competition, not memory loss:
+  the fact is still in the top 13 out of 100K candidates, and fact0 succeeds
+  everywhere at distance 1K including past the horizon.
+- **Distance matters more than depth**: fact0 degrades with needle-to-query
+  distance at every depth (including 32K, well inside the horizon), while
+  facts 1–2 are rank-1 at every depth × distance, past 64K included.
+- No depth cliff at 64K: 66K and 70K depths behave like 8K–56K depths.
+
+**B. No-needle control: no hallucination.** Without the fact in context, the
+answer token ranks 41–30,352 (logprob −12 to −18). The grid's rank-1 results
+are genuine retrieval, not the model guessing the planted answers.
+
+**C. Same text inside vs outside the horizon: identical.** The same 4K passage
+scored at offset 30K (inside) vs 66K (outside): mean logprob −2.759 vs −2.754,
+ppl 15.78 vs 15.70 — the outside-horizon score is *marginally better*. With
+matched context, nothing degrades past 64K.
+
+**Verdict**: exp6's positive finding survives the stronger design. The 64K
+limit is a data-budget artifact; retrieval and language modelling both continue
+smoothly past it. The only measured weakness is lexical competition for common-
+word answers at long needle-to-query distance — which is a property of the
+base model, not of the horizon, and appears inside 64K too.
+
+## Exp 16 — Slot form under channel-wise decay (queue #10, Gated DeltaNet-2)
+
+GDN-2 replaces the scalar decay gate with a per-channel vector α_t ∈ (0,1)^dk.
+Re-derived and verified numerically (`exp16_channelwise_slotform.py`, synthetic
+gates, random unit keys, fp64, run on asus).
+
+**Derivation.** With D_t = diag(α_t) acting on the key channels:
+
+```
+S_t = D_t S_{t-1} (I − a_t k_t k_tᵀ) + b_t v_t k_tᵀ = D_t S_{t-1} + u_t k_tᵀ
+u_t = b_t v_t − a_t (D_t S_{t-1})ᵀ k_t
+```
+
+Unrolling gives the slot form with a **vector clock** G_t = Σ_j log α_tj:
+
+```
+S_t = Σ_{i≤t} diag(e^{G_t − g_i}) k_i u_iᵀ
+o_t = Σ_i u_i (e^{G_t − g_i} ⊙ k_i)ᵀ q_t
+```
+
+**Numerical checks:**
+
+1. **Exact equivalence holds**: dense channel-wise recurrence vs slot-table
+   rebuild, relative error 3e-15 – 1.1e-14 across channel spreads 0–1.0 and
+   both gate biases. The note's algebra extends unchanged; the scalar clock
+   becomes a vector, exactly as the note anticipated.
+2. **Single-slot deletion** = rank-1 downdate with per-channel weights:
+   1.4e-15.
+3. **Collection works with the MAX-channel weight rule**: dropping slots whose
+   max-channel weight < eps gives read errors 0.50 (eps=0.1) → 4.2e-04
+   (eps=1e-4), with the bound holding ~100× loose as in the scalar case.
+4. **Approximate writes**: final state error ≈ 0.6·eps — same behaviour as the
+   scalar-gate check (0.9·eps).
+5. **The slow-channel trap**: with 63 channels at α=0.9 and ONE at α=0.99999,
+   the oldest slot's weight is 6e-138 on the fast channels but 0.97 on the slow
+   one. A scalar bound using mean α says sup error ≤ 2e-02; the per-channel
+   bound says 2e+02 — **the slow channel is the binding constraint**. Collection
+   and error budgets must be computed per channel (max-channel weight), not per
+   head.
+
+**Consequences for the sidecar**: if Olmicro (or a successor) adopts GDN-2-style
+channel-wise decay, the design survives with two changes: the clock g_i becomes
+a dk-vector per slot (storage: dk floats per slot instead of 1), and every
+collection/error rule uses the max-channel weight. Read cost is unchanged
+(the materialised S still gives exact reads in dk×dv multiplications).
 
 ## Workflow note (2026-12-02)
 

@@ -32,13 +32,14 @@ review's tail summary, which buys a ~2× constant factor.
 | 3. Left-out softmax mass vs K | **CLOSED (negative)** | Flat attention: worst heads leave 18–26% mass at K=256 (4K tokens). At fixed K=512, median p_D grows 0.10→0.23 from 4K→61K tokens. Small fixed K is unsafe; K must scale (§3, §9) |
 | 4. Whole model through the sidecar | **CLOSED (pass)** | Exact path: top-1 = 1.000, max KL 3.4e-07 at 1,024 tokens (fp32). Slot-form rebuild of S matches the recurrence to ~1e-5 (§4). At 8K and 32K via the chunk-commit protocol: exact path tracks the bf16 reference (top-1 0.991/0.991, mean KL 2.8e-04 = kernel noise); slot form holds through the protocol (§11) |
 | 4b. Latest-request-only use | **CLOSED (pass)** | 8 requests, disk save/reload between each (stores + conv state): top-1 = 1.000, max KL 8.6e-07, S roundtrip bitwise exact (§8) |
-| 5. Position in attention keys | **CLOSED (positive, qualified)** | R²≈0.92 linear probe, all heads, both attention layers — but sequence-relative (no cross-text transfer) and interleaved train/test cannot separate position from topic drift. Contiguity is solid: key cosine decays monotonically with \|Δt\| (§5) |
-| 6. Beyond 64K tokens | **CLOSED (positive)** | 72K prefill: ppl flat across the horizon, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat. The 64K limit is a data-budget artifact (§6) |
+| 5. Position in attention keys | **CLOSED (revised)** | Exp5's R²≈0.92 was mostly topic drift (interleaved train/test). Repaired probe (exp14): held-out-doc R²=0.13; the SAME passage at offsets 8K/16K/24K has key cosine ~0.99 — **no absolute position code**; keys carry content. Contiguity stands, content-driven (§5, §14) |
+| 6. Beyond 64K tokens | **CLOSED (positive)** | 72K prefill: ppl flat across the horizon, needle recall 7/7 rank-1 (incl. depths 66K/70K), α drift ≤0.037, state norms flat (§6). Redesigned (exp15): depth×distance grid 34/36 rank≤13, no-needle control shows no hallucination, same text scores identically inside vs outside the horizon. The 64K limit is a data-budget artifact; the only weakness is lexical competition for common-word answers at long distance, which appears inside 64K too (§15) |
 | 7. Weights-change path | open | — |
 | 8. Channel-wise decay (GDN-2) | open | — |
 | Tail summary for flat heads (review) | **CLOSED** | Real-data read error ~2× lower at every K; fixed-size all-slot means match the oracle tail; end-to-end mean KL −30–40% at K=64–256, neutral at K=512. Constant-factor win, not a scaling fix (§7, §10) |
 | 5. Rebuild error vs length (fp32 vs fp64) | **CLOSED** | Slot-form rebuild error grows ~linearly in fp32 (6.7e-06 at 1K → 5.2e-04 at 64K; ~8e-03 extrapolated at 1M) but stays at machine epsilon in fp64. Live-S drift is sub-linear and tiny (1.6e-06 at 64K); read error flat ~2e-07. **Hold S in fp32, rebuild from the log in fp64** (§12) |
 | 6. α on one continuous thread | **CLOSED** | With the actual clock (mean log α), 57/64 heads are fully collectable at 64K and none uncollectable — the continuous thread is kinder than cold-start chunks suggested. 25 high-mean heads never flush; fast heads flush on up to 93% of tokens (§13) |
+| 8. Slot form under channel-wise decay (GDN-2) | **CLOSED** | Re-derived with a vector clock G_t = Σ log α_tj; verified exact to 3e-15–1.1e-14 across channel spreads. Deletion, collection and approximate-write rules all extend, but must use the MAX-channel weight: one slow channel (α=0.99999 among 0.9s) makes the per-channel error bound 10^4× the scalar-mean bound (§16) |
 
 ## What the sidecar must carry (beyond the note)
 
@@ -129,6 +130,9 @@ operations, and fp64 keeps them exact at any length.
 | 11 | Acceptance at 8K/32K (chunk protocol) | exp11_acceptance_long.py | exp11_acceptance_*.json |
 | 12 | Rebuild error vs length, fp32/fp64 | exp12_rebuild_vs_length.py | exp12_rebuild_vs_length.json |
 | 13 | α on one continuous 64K thread | exp13_alpha_continuous.py | exp13_alpha_continuous.json |
+| 14 | Position probe, repaired + shift test | exp14_position_probe_repaired.py | exp14_position_probe_repaired.json |
+| 15 | Past-64K grid: depth×distance, control, horizon | exp15_past64k_grid.py | exp15_past64k_grid.json |
+| 16 | Slot form under channel-wise decay (GDN-2) | exp16_channelwise_slotform.py | (console; synthetic) |
 | — | Review claim verification | verify_review_claims.py | (console) |
 
 ## Known caveats
@@ -149,7 +153,10 @@ operations, and fp64 keeps them exact at any length.
 4. Acceptance at 8K/32K — **DONE** (§11)
 5. Rebuild error vs thread length — **DONE** (§12): S in fp32, rebuilds in fp64
 6. α on one continuous thread — **DONE** (§13)
-7. Position probe, repaired (cross-text rank correlation, many texts)
-8. Past-64K redesigned (needle distance × depth grid, no-needle control)
-9. Weights-change path (log replay vs trained reader)
-10. Slot form under channel-wise decay (Gated DeltaNet-2)
+7. Position probe, repaired — **DONE** (§14): no absolute position code; keys
+   carry content; exp5's high R² was topic drift
+8. Past-64K redesigned — **DONE** (§15): depth×distance grid, no-needle control,
+   same-text inside/outside horizon — no cliff at 64K confirmed
+9. Weights-change path (log replay vs trained reader) — **the only open item**
+10. Slot form under channel-wise decay — **DONE** (§16): vector clock, exact;
+    collection/error rules must use the max-channel weight

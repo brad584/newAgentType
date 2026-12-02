@@ -1,0 +1,342 @@
+{
+  "grid": [
+    {
+      "fact": 0,
+      "depth": 8000,
+      "distance": 1000,
+      "total_len": 9024,
+      "rank": 1,
+      "logprob": -0.2756478972733021
+    },
+    {
+      "fact": 0,
+      "depth": 8000,
+      "distance": 8000,
+      "total_len": 16024,
+      "rank": 1,
+      "logprob": -0.13085693772882223
+    },
+    {
+      "fact": 0,
+      "depth": 8000,
+      "distance": 16000,
+      "total_len": 24024,
+      "rank": 1,
+      "logprob": -0.08926690649241209
+    },
+    {
+      "fact": 0,
+      "depth": 32000,
+      "distance": 1000,
+      "total_len": 33024,
+      "rank": 1,
+      "logprob": -0.10667707631364465
+    },
+    {
+      "fact": 0,
+      "depth": 32000,
+      "distance": 8000,
+      "total_len": 40024,
+      "rank": 2,
+      "logprob": -1.7242664694786072
+    },
+    {
+      "fact": 0,
+      "depth": 32000,
+      "distance": 16000,
+      "total_len": 48024,
+      "rank": 7,
+      "logprob": -5.027850031852722
+    },
+    {
+      "fact": 0,
+      "depth": 56000,
+      "distance": 1000,
+      "total_len": 57024,
+      "rank": 1,
+      "logprob": -0.0400063490960747
+    },
+    {
+      "fact": 0,
+      "depth": 56000,
+      "distance": 8000,
+      "total_len": 64024,
+      "rank": 1,
+      "logprob": -0.9293313659727573
+    },
+    {
+      "fact": 0,
+      "depth": 56000,
+      "distance": 16000,
+      "total_len": 72024,
+      "rank": 12,
+      "logprob": -5.553639054298401
+    },
+    {
+      "fact": 0,
+      "depth": 66000,
+      "distance": 1000,
+      "total_len": 67024,
+      "rank": 1,
+      "logprob": -0.4576698914170265
+    },
+    {
+      "fact": 0,
+      "depth": 66000,
+      "distance": 8000,
+      "total_len": 74024,
+      "rank": 13,
+      "logprob": -5.381068006157875
+    },
+    {
+      "fact": 0,
+      "depth": 70000,
+      "distance": 1000,
+      "total_len": 71024,
+      "rank": 1,
+      "logprob": -0.20358434552326798
+    },
+    {
+      "fact": 1,
+      "depth": 8000,
+      "distance": 1000,
+      "total_len": 9036,
+      "rank": 1,
+      "logprob": -0.15201415121555328
+    },
+    {
+      "fact": 1,
+      "depth": 8000,
+      "distance": 8000,
+      "total_len": 16036,
+      "rank": 1,
+      "logprob": -0.1499893218278885
+    },
+    {
+      "fact": 1,
+      "depth": 8000,
+      "distance": 16000,
+      "total_len": 24036,
+      "rank": 1,
+      "logprob": -0.06519761681556702
+    },
+    {
+      "fact": 1,
+      "depth": 32000,
+      "distance": 1000,
+      "total_len": 33036,
+      "rank": 1,
+      "logprob": -0.016694016754627228
+    },
+    {
+      "fact": 1,
+      "depth": 32000,
+      "distance": 8000,
+      "total_len": 40036,
+      "rank": 1,
+      "logprob": -0.017618929967284203
+    },
+    {
+      "fact": 1,
+      "depth": 32000,
+      "distance": 16000,
+      "total_len": 48036,
+      "rank": 1,
+      "logprob": -0.04928863048553467
+    },
+    {
+      "fact": 1,
+      "depth": 56000,
+      "distance": 1000,
+      "total_len": 57036,
+      "rank": 1,
+      "logprob": -0.014179316349327564
+    },
+    {
+      "fact": 1,
+      "depth": 56000,
+      "distance": 8000,
+      "total_len": 64036,
+      "rank": 1,
+      "logprob": -0.25070303678512573
+    },
+    {
+      "fact": 1,
+      "depth": 56000,
+      "distance": 16000,
+      "total_len": 72036,
+      "rank": 1,
+      "logprob": -0.05605439841747284
+    },
+    {
+      "fact": 1,
+      "depth": 66000,
+      "distance": 1000,
+      "total_len": 67036,
+      "rank": 1,
+      "logprob": -0.030714552849531174
+    },
+    {
+      "fact": 1,
+      "depth": 66000,
+      "distance": 8000,
+      "total_len": 74036,
+      "rank": 1,
+      "logprob": -0.03706054389476776
+    },
+    {
+      "fact": 1,
+      "depth": 70000,
+      "distance": 1000,
+      "total_len": 71036,
+      "rank": 1,
+      "logprob": -0.016754742711782455
+    },
+    {
+      "fact": 2,
+      "depth": 8000,
+      "distance": 1000,
+      "total_len": 9036,
+      "rank": 1,
+      "logprob": -0.014795441296882927
+    },
+    {
+      "fact": 2,
+      "depth": 8000,
+      "distance": 8000,
+      "total_len": 16036,
+      "rank": 1,
+      "logprob": -0.021454588044434786
+    },
+    {
+      "fact": 2,
+      "depth": 8000,
+      "distance": 16000,
+      "total_len": 24036,
+      "rank": 1,
+      "logprob": -0.02065267669968307
+    },
+    {
+      "fact": 2,
+      "depth": 32000,
+      "distance": 1000,
+      "total_len": 33036,
+      "rank": 1,
+      "logprob": -0.011690337210893631
+    },
+    {
+      "fact": 2,
+      "depth": 32000,
+      "distance": 8000,
+      "total_len": 40036,
+      "rank": 1,
+      "logprob": -0.05328231933526695
+    },
+    {
+      "fact": 2,
+      "depth": 32000,
+      "distance": 16000,
+      "total_len": 48036,
+      "rank": 1,
+      "logprob": -0.049870498944073915
+    },
+    {
+      "fact": 2,
+      "depth": 56000,
+      "distance": 1000,
+      "total_len": 57036,
+      "rank": 1,
+      "logprob": -0.017103263642638922
+    },
+    {
+      "fact": 2,
+      "depth": 56000,
+      "distance": 8000,
+      "total_len": 64036,
+      "rank": 1,
+      "logprob": -0.021674983203411102
+    },
+    {
+      "fact": 2,
+      "depth": 56000,
+      "distance": 16000,
+      "total_len": 72036,
+      "rank": 1,
+      "logprob": -0.038001845590770245
+    },
+    {
+      "fact": 2,
+      "depth": 66000,
+      "distance": 1000,
+      "total_len": 67036,
+      "rank": 1,
+      "logprob": -0.012028754921630025
+    },
+    {
+      "fact": 2,
+      "depth": 66000,
+      "distance": 8000,
+      "total_len": 74036,
+      "rank": 1,
+      "logprob": -0.027779552852734923
+    },
+    {
+      "fact": 2,
+      "depth": 70000,
+      "distance": 1000,
+      "total_len": 71036,
+      "rank": 1,
+      "logprob": -0.018062386894598603
+    }
+  ],
+  "control": [
+    {
+      "fact": 0,
+      "depth": 32000,
+      "rank": 152,
+      "logprob": -17.590124130249023
+    },
+    {
+      "fact": 0,
+      "depth": 70000,
+      "rank": 41,
+      "logprob": -14.574242115020752
+    },
+    {
+      "fact": 1,
+      "depth": 32000,
+      "rank": 30352,
+      "logprob": -16.261363983154297
+    },
+    {
+      "fact": 1,
+      "depth": 70000,
+      "rank": 27084,
+      "logprob": -15.591596603393555
+    },
+    {
+      "fact": 2,
+      "depth": 32000,
+      "rank": 873,
+      "logprob": -12.306841015815735
+    },
+    {
+      "fact": 2,
+      "depth": 70000,
+      "rank": 1081,
+      "logprob": -12.662145555019379
+    }
+  ],
+  "horizon": {
+    "inside_30k": {
+      "offset": 30000,
+      "passage_mean_logprob": -2.7589993476867676,
+      "passage_ppl": 15.784040451049805
+    },
+    "outside_66k": {
+      "offset": 66000,
+      "passage_mean_logprob": -2.753789186477661,
+      "passage_ppl": 15.702016830444336
+    }
+  }
+}
