@@ -355,6 +355,42 @@ layer; layer 4 similar at ~60% of these values):
   what the exact-search interface makes possible.
 - GPU cost was trivial on asus: 65K-token fp32 prefill peaked at ~3 GB.
 
+## Exp 10 — Tail summary end-to-end (queue #2): logits, not just read error
+
+Exp7 measured the tail summary's read-level error; this runs the WHOLE model
+through the sidecar with top-K + hot tier (W=64) ± the truncated-Gaussian tail
+summary, at 2,048 tokens, fp32, vs the unmodified single-pass reference
+(`exp10_tail_endtoend.json`, run on asus). GDN layers exact throughout; only
+the attention read varies.
+
+| K | variant | top-1 | mean KL | max KL | max abs diff |
+|---|---|---|---|---|---|
+| 64 | top-K only | 0.9712 | 3.9e-03 | 1.36e-01 | 2.48 |
+| 64 | + tail | **0.9800** | **2.7e-03** | **7.9e-02** | 2.50 |
+| 128 | top-K only | 0.9819 | 1.7e-03 | 1.13e-01 | 2.19 |
+| 128 | + tail | **0.9863** | **1.0e-03** | **8.4e-02** | 2.05 |
+| 256 | top-K only | 0.9893 | 5.8e-04 | 6.7e-02 | 1.60 |
+| 256 | + tail | **0.9922** | **4.0e-04** | 7.4e-02 | 1.61 |
+| 512 | top-K only | 0.9951 | 1.1e-04 | 1.8e-02 | 0.79 |
+| 512 | + tail | 0.9951 | 1.2e-04 | 2.4e-02 | 0.85 |
+
+- **The tail summary helps end-to-end at small K**: mean KL drops ~30–40% and
+  top-1 agreement rises at K=64/128/256. At K=512 it is neutral-to-slightly-
+  worse — once the kept set covers most of the mass, the Gaussian tail
+  approximation adds error instead of removing it.
+- **But it does not rescue small K.** Even with the tail, K=64 leaves top-1 at
+  0.98 and max KL at 8e-02 — orders of magnitude above the exact path's fp32
+  noise (exp4: max KL 3e-07). The end-to-end picture matches exp9: at 2K
+  tokens the flat heads still leave out 9–20% median mass at K=64–128.
+- Design conclusion: **tail summary = a constant-factor win, not a scaling
+  fix.** The right combination remains adaptive K driven by the per-read bound
+  (grow K until bound < threshold), with the tail summary reducing the K needed
+  to hit a given accuracy by roughly a factor of 2 (consistent with exp7's
+  read-level halving).
+- Implementation notes: the engine's `read_topk_tail_causal` keeps the four
+  running means (k̄, v̄, C, M) incrementally in fp64 — fixed-size per head,
+  O(d²) update per token, no per-read scan of the tail.
+
 ## Workflow note (2026-12-02)
 
 The dev box (15 GB RAM) crashed running the fp32 acceptance test locally. All

@@ -211,6 +211,89 @@ class AttentionStore:
                 bound[t] = (n_avail - k_eff) * torch.exp(s_K - m.squeeze(-1)) / (e * keep).sum(dim=-1)
         return out, p_D, bound
 
+    def read_topk_tail_causal(self, q_all: torch.Tensor, K: int, W: int = 0):
+        """Causal top-K read with a truncated-Gaussian tail summary (exp7 proposal).
+
+        The left-out tail is approximated from four fixed-size running means per
+        head over ALL slots seen so far (k_bar, v_bar, C = mean kk^T, M = mean vk^T):
+
+            mu = q.k_bar,  var = q.C.q - mu^2,  kappa = M.q - mu.v_bar
+            z = (c - mu - var)/sigma,  c = K-th largest logit
+            Z_D = N e^{mu+var/2} Phi(z)
+            n_D = N e^{mu+var/2} [ v_bar Phi(z) + kappa (Phi(z) - phi(z)/sigma) ]
+            o = (sum_kept e^{s_i} v_i + n_D) / (sum_kept e^{s_i} + Z_D)
+
+        Tail math runs in fp64 with a clamped exponent: fp32 cancellation makes
+        var negative and e^{mu+var/2} overflows (measured NaN source, exp7).
+        Returns (out (H,T,dv), p_D (T,H), bound (T,H)) like read_topk_causal.
+        """
+        self._materialise()
+        H, T, dk = q_all.shape
+        N = self.n_tokens
+        assert N >= T
+        logits_all = torch.einsum("htd,hnd->htn", q_all, self.K_buf) * self.scaling
+        out = torch.zeros(H, T, self.dv, device=q_all.device, dtype=torch.float32)
+        p_D = torch.zeros(T, H, device=q_all.device)
+        bound = torch.zeros(T, H, device=q_all.device)
+        # fixed-size running summary (fp64), updated incrementally per slot
+        ksum = torch.zeros(H, dk, dtype=torch.float64, device=q_all.device)
+        vsum = torch.zeros(H, self.dv, dtype=torch.float64, device=q_all.device)
+        Csum = torch.zeros(H, dk, dk, dtype=torch.float64, device=q_all.device)
+        Msum = torch.zeros(H, self.dv, dk, dtype=torch.float64, device=q_all.device)
+        n_seen = 0
+        K64 = self.K_buf.double()
+        V64 = self.V_buf.double()
+        sqrt2 = math.sqrt(2.0)
+        sqrt2pi = math.sqrt(2.0 * math.pi)
+        for t in range(T):
+            n_avail = t + 1 + (N - T)
+            while n_seen < n_avail:
+                k = K64[:, n_seen]
+                v = V64[:, n_seen]
+                ksum += k
+                vsum += v
+                Csum += torch.einsum("hi,hj->hij", k, k)
+                Msum += torch.einsum("hi,hj->hij", v, k)
+                n_seen += 1
+            logits = logits_all[:, t, :n_avail]
+            k_eff = min(K, n_avail)
+            topv, topi = torch.topk(logits, k_eff, dim=-1)
+            keep = torch.zeros(H, n_avail, device=q_all.device, dtype=torch.bool)
+            keep.scatter_(1, topi, True)
+            if W > 0:
+                keep[:, max(0, n_avail - W):] = True
+            m = logits.max(dim=-1, keepdim=True).values
+            e = torch.exp(logits - m)
+            e_k = (e * keep).double()
+            den = e_k.sum(dim=-1, keepdim=True)
+            num = torch.einsum("hn,hnd->hd", e_k, V64[:, :n_avail])
+            # tail summary over ALL slots (fixed-size variant; matched the oracle in exp7)
+            n_all = torch.full((H, 1), float(n_avail), dtype=torch.float64, device=q_all.device)
+            k_bar = ksum / n_all
+            v_bar = vsum / n_all
+            C = Csum / n_all[:, :, None]
+            M = Msum / n_all[:, :, None]
+            q64 = q_all[:, t].double() * self.scaling
+            mu = (q64 * k_bar).sum(-1, keepdim=True)
+            var = (torch.einsum("hd,hij,hj->h", q64, C, q64)[:, None] - mu * mu).clamp(min=1e-12)
+            sigma = var.sqrt()
+            kappa = torch.einsum("hij,hj->hi", M, q64) - mu * v_bar
+            c = topv[:, -1:].double()
+            z = (c - mu - var) / sigma
+            Phi_z = 0.5 * (1.0 + torch.erf(z / sqrt2))
+            phi_z = torch.exp(-0.5 * z * z) / sqrt2pi
+            expo = (mu + var / 2 - m.double()).clamp(max=60.0)
+            pref = n_all * torch.exp(expo)
+            Z_D = pref * Phi_z
+            n_D = pref * (v_bar * Phi_z + kappa * (Phi_z - phi_z / sigma))
+            out[:, t] = ((num + n_D) / (den + Z_D)).float()
+            Z = e.sum(dim=-1)
+            p_D[t] = 1.0 - e_k.sum(dim=-1) / Z
+            if n_avail > k_eff:
+                s_K = topv[:, -1]
+                bound[t] = (n_avail - k_eff) * torch.exp(s_K - m.squeeze(-1)) / e_k.sum(dim=-1)
+        return out, p_D, bound
+
     def read_topk(self, q: torch.Tensor, K: int, W: int = 0) -> tuple[torch.Tensor, float, float]:
         """Sidecar read at one position: top-K slots union hot tier (most recent W).
 
