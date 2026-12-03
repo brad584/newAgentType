@@ -299,9 +299,18 @@ class AttentionStore:
 
     def seed_cache_layer(self, layer) -> None:
         """Write stored K/V into a fresh DynamicLayer so the model continues
-        exactly (update() will cat the new request's K/V on top)."""
-        K = torch.stack(self.K_slots, dim=1).unsqueeze(0)   # (1,n_kv,T,dk)
-        V = torch.stack(self.V_slots, dim=1).unsqueeze(0)
+        exactly (update() will cat the new request's K/V on top).
+
+        PERF (M3): torch.stack over 10^4-10^5 slot tensors per layer per seeded
+        run is the dominant cost when scoring many questions from one capture.
+        Reuse the materialised buffer when it is current.  Safe because
+        DynamicLayer.update() REBINDS via torch.cat (never writes in place), so
+        the buffer cannot be mutated by a seeded forward; callers that edit the
+        seeded cache in place must clone first (see m3 reverse arm)."""
+        if self.K_buf is None or self.V_buf is None or self.K_buf.shape[1] != self.n_tokens:
+            self._materialise()
+        K = self.K_buf.unsqueeze(0)                         # (1,n_kv,T,dk)
+        V = self.V_buf.unsqueeze(0)
         layer.keys = K.to(layer.device if getattr(layer, "device", None) else K.device)
         layer.values = V.to(layer.keys.device)
         layer.is_initialized = True
