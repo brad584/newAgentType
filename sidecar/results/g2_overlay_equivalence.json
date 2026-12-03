@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "n_total": 183,
+    "n_past": 175,
+    "n_req": 8,
+    "full_layers": [
+      3,
+      7,
+      11,
+      15,
+      19,
+      23
+    ],
+    "facts": {
+      "name": [
+        5,
+        6
+      ],
+      "city": [
+        10,
+        11
+      ],
+      "colour": [
+        58,
+        60
+      ],
+      "cat": [
+        66,
+        67
+      ]
+    },
+    "redirect_target": [
+      19,
+      20
+    ],
+    "criteria": {
+      "baseline_bit_exact": 0.0,
+      "restore_bit_exact": 0.0,
+      "redirect_bit_exact": 0.0,
+      "fp64_read_max_abs": 1e-09,
+      "retire_top1_agree": 0.95,
+      "retire_max_lp_diff": 0.15,
+      "retire_change_guard_min": 0.5
+    },
+    "tolerance": {
+      "retire_arms": "decision-level (I2 pattern): top1>=0.95, max|lp diff|<=0.15, change guard >0.5, restore==0.0",
+      "justification": "g2c_fp32_retire_probe: bf16 max|d|=1.25e-1 vs fp32 1.89e-3 (66x precision amplification, top1=1.000 both); fp64 read probe bias-vs-delete identical to 3.553e-15; raw bf16 logit diff gates the cascade, not the mechanism"
+    }
+  },
+  "arms": {
+    "retire_all": {
+      "max_abs": 0.125,
+      "mean_abs": 0.014622182585299015,
+      "top1_agree": 1.0,
+      "max_lp_diff": 0.08241236209869385,
+      "change_vs_ref": 3.146484375,
+      "restore_max_abs": 0.0
+    },
+    "retire_one": {
+      "max_abs": 0.140625,
+      "mean_abs": 0.01828084886074066,
+      "top1_agree": 1.0,
+      "max_lp_diff": 0.014535784721374512,
+      "change_vs_ref": 2.8125,
+      "restore_max_abs": 0.0
+    },
+    "redirect": {
+      "max_abs": 0.0,
+      "mean_abs": 0.0,
+      "top1_agree": 1.0,
+      "restore_max_abs": 0.0,
+      "redirect": [
+        5,
+        6,
+        19,
+        20
+      ],
+      "top1_tokens": [
+        " Elias",
+        " Elias"
+      ]
+    }
+  },
+  "baseline_max_abs": 0.0,
+  "fp64_read_max_abs": 3.552713678800501e-15,
+  "fp64_read_per_layer": {
+    "3": 8.881784197001252e-16,
+    "7": 1.7763568394002505e-15,
+    "11": 8.881784197001252e-16,
+    "15": 1.7763568394002505e-15,
+    "19": 2.6645352591003757e-15,
+    "23": 3.552713678800501e-15
+  },
+  "fp64_redirect_max_abs": 0.0,
+  "checks": {
+    "baseline_bit_exact": true,
+    "fp64_read_exact": true,
+    "fp64_redirect_exact": true,
+    "retire_all": true,
+    "retire_one": true,
+    "redirect_bit_exact": true
+  },
+  "pass": true
+}

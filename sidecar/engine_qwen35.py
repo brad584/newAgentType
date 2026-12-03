@@ -176,8 +176,17 @@ class RecurrentStore:
     def seed_cache_layer(self, layer) -> None:
         """Write this store's S + conv state into a fresh LinearAttentionLayer so
         the model continues exactly.  Sets the init/has_previous_state flags the
-        GDN forward checks (has_previous_state -> use_precomputed_states)."""
-        layer.recurrent_states[0] = self.S.unsqueeze(0).to(torch.float32)
+        GDN forward checks (has_previous_state -> use_precomputed_states).
+
+        BUGFIX (G2 run 1): LinearAttentionLayer.update_recurrent_state does
+        `recurrent_states[idx].copy_(new)` IN PLACE (cache_utils.py, "copy
+        instead of assigning, to preserve the static address for cudagraphs").
+        `self.S.unsqueeze(0)` is a VIEW of the store's own S, so without a
+        clone every seeded forward overwrote the sidecar store with the
+        post-request state.  AttentionStore is safe by contrast: DynamicLayer.
+        update() rebinds via torch.cat and seed_cache_layer's torch.stack
+        already allocates fresh tensors."""
+        layer.recurrent_states[0] = self.S.unsqueeze(0).to(torch.float32).clone()
         layer.is_recurrent_states_initialized[0] = True
         if self.conv_state is not None:
             layer.conv_states[0] = self.conv_state.clone()
